@@ -1,3 +1,10 @@
+# [1.54.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.53.0...v1.54.0) (2026-11-29)
+
+
+### Features
+
+* Jukebox fun: backwards, speed, record stop and sound effects, on the music or your voice ([375a481](https://github.com/Narehatechi/deltacord-bundle/commit/375a481c6d797d027ca7978c5cb5d3adfbbdd9e6))
+
 # [1.53.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.52.3...v1.53.0) (2026-11-29)
 
 
