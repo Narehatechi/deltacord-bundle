@@ -57,7 +57,7 @@ const SOUND_IDS: Record<string, number> = { "blip.wav": 7301, "blip-low.wav": 73
 let nextSoundId = 7310;
 const sourceIds = new Map<string, number>();
 const idFor = (source: string) => {
-    if (!sourceIds.has(source)) sourceIds.set(source, SOUND_IDS[source.split("/").pop()!] ?? nextSoundId++);
+    if (!sourceIds.has(source)) sourceIds.set(source, SOUND_IDS[source.split("/").pop()!.split("?")[0]] ?? nextSoundId++);
     return sourceIds.get(source)!;
 };
 
@@ -173,7 +173,7 @@ async function playDiscord(source: string): Promise<boolean> {
     }
 }
 
-const play = (file: string) => playSource(`${SOUNDS}/${file}`);
+const play = (file: string) => playSource(builtinSound(file));
 
 // --------------------------------------------------------------- save sound
 
@@ -222,7 +222,8 @@ export async function setCustomSaveSound(url: string) {
 /** Plays a sound from a link or a file:// path (Discord's sound player). */
 export const playSoundSource = (source: string, volume = 1, rate = 1) => playSource(source, volume, rate);
 /** Deltacord's own sounds (blip.wav, blip-low.wav, save.wav). */
-export const builtinSound = (file: string) => `${SOUNDS}/${file}`;
+// "?v=2": the blips were redone; a new link so phones don't keep playing the old ones.
+export const builtinSound = (file: string) => `${SOUNDS}/${file}?v=2`;
 
 /** Downloads a short sound once and keeps it on the phone; returns its file:// path. */
 export async function downloadSound(url: string, prefix: string): Promise<string> {
