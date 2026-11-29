@@ -41,7 +41,32 @@ export const jukebox = wrapSync(createStorage<{
     hearVolume?: number;
     /** The Jukebox button in voice call controls. */
     button?: boolean;
+    /** The fun stuff: speed, backwards and sound effects. */
+    fun?: Fun;
 }>(createMMKVBackend("DELTACORD_JUKEBOX")));
+
+/** Sound effects that change how everything sounds. Speed and backwards are separate. */
+const SOUNDS = [
+    ["echo", "Echo"],
+    ["crush", "8-bit"],
+    ["robot", "Robot"],
+    ["radio", "Radio"],
+    ["underwater", "Underwater"],
+    ["bass", "Bass boost"],
+    ["wobble", "Wobble"],
+] as const;
+type Sound = typeof SOUNDS[number][0];
+type Fun = Partial<Record<Sound | "reverse" | "voiceToo", boolean>> & { speed?: number; };
+const SPEEDS: [number, string][] = [[0.5, "0.5× deep"], [0.75, "0.75×"], [1, "1× normal"], [1.25, "1.25×"], [1.5, "1.5×"], [2, "2× chipmunk"]];
+
+function applyFx() {
+    native("deltacord.jukebox.fx", JSON.stringify({ speed: 1, ...jukebox.fun })).catch(() => { });
+}
+
+function setFun(change: Fun) {
+    jukebox.fun = { ...jukebox.fun, ...change };
+    applyFx();
+}
 
 interface State {
     path?: string | null;
@@ -59,6 +84,10 @@ interface State {
     repeat?: Repeat;
     shuffle?: boolean;
     ducking?: boolean;
+    reverse?: boolean;
+    preparing?: boolean;
+    speed?: number;
+    voiceFx?: boolean;
 }
 
 const VOLUMES = [0.25, 0.5, 0.75, 1, 1.5, 2];
@@ -278,6 +307,46 @@ function Modes() {
     </View>;
 }
 
+/** Backwards, speed, record stop and sound effects. */
+function FunPad({ state, inSheet, refresh }: { state: State; inSheet: boolean; refresh: () => void; }) {
+    const fun = jukebox.fun ?? {};
+    const speed = fun.speed ?? 1;
+    const speedIndex = Math.max(0, SPEEDS.findIndex(([v]) => v === speed));
+    const anySound = SOUNDS.some(([key]) => fun[key]);
+    const anything = anySound || fun.reverse || speed !== 1 || fun.voiceToo;
+    const toggle = (key: Sound | "reverse" | "voiceToo") => setFun({ [key]: !fun[key] });
+    const chip = (key: Sound | "reverse", label: string) =>
+        <Button key={key} size="sm" variant={fun[key] ? "primary" : "secondary"} text={label} onPress={() => toggle(key)} />;
+    return <TableRowGroup title="Fun">
+        <View style={{ padding: 12, gap: 10 }}>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+                <Button style={{ flex: 1 }} size="sm" variant={fun.reverse ? "primary" : "secondary"} text={fun.reverse ? "Backwards: on" : "Backwards"} onPress={() => toggle("reverse")} />
+                <Button style={{ flex: 1 }} size="sm" variant={speed !== 1 ? "primary" : "secondary"} text={`Speed ${SPEEDS[speedIndex][1]}`}
+                    onPress={() => setFun({ speed: SPEEDS[(speedIndex + 1) % SPEEDS.length][0] })} />
+            </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {SOUNDS.map(([key, label]) => chip(key, label))}
+            </View>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+                <Button style={{ flex: 1 }} size="sm" variant={fun.voiceToo ? "primary" : "secondary"} text={fun.voiceToo ? "On my voice too" : "Music only"} onPress={() => toggle("voiceToo")} />
+                {state.playing && !state.paused && <Button style={{ flex: 1 }} size="sm" variant="secondary" text="Record stop"
+                    onPress={() => native("deltacord.jukebox.brake").then(refresh, fail)} />}
+                {anything && <Button style={{ flex: 1 }} size="sm" variant="destructive" text="Clear all" onPress={() => {
+                    jukebox.fun = {};
+                    applyFx();
+                }} />}
+            </View>
+            <Text variant="text-xs/medium" color="text-muted">{[
+                state.preparing ? "Getting the song ready to play backwards…" : "",
+                fun.voiceToo && anySound
+                    ? state.micOpen ? "Your voice has the effects on it too, even with no music." : "Your voice gets the effects too once you're in a call."
+                    : "",
+                !inSheet && !state.preparing ? "Mix as many as you like. Backwards starts the song again from its end (songs up to four minutes). Speed and backwards work on the sound effects pad too. Record stop winds the song down like a turntable losing power." : "",
+            ].filter(Boolean).join(" ")}</Text>
+        </View>
+    </TableRowGroup>;
+}
+
 function removeSong(song: Song) {
     openAlert("deltacord-jukebox-remove", <AlertModal
         title={`Remove ${song.name}?`}
@@ -299,7 +368,7 @@ const listeners = new Set<(state: State) => void>();
  * What decides how the page looks, apart from the song's time. The page only redraws when this
  * changes: redrawing it every moment for the clock interrupted scrolling.
  */
-const shapeOf = (s: State | null | undefined) => s ? JSON.stringify([s.path, !!s.playing, !!s.paused, !!s.micOpen, s.micRate, s.error, (s.effectsPlaying ?? 0) > 0, s.duration, s.queueLength, s.queueIndex]) : String(s);
+const shapeOf = (s: State | null | undefined) => s ? JSON.stringify([s.path, !!s.playing, !!s.paused, !!s.micOpen, s.micRate, s.error, (s.effectsPlaying ?? 0) > 0, s.duration, s.queueLength, s.queueIndex, !!s.preparing, !!s.reverse]) : String(s);
 
 /** The Now playing row: the only part that changes every moment (its clock). */
 function NowPlaying({ initial, name }: { initial: State; name?: string; }) {
@@ -322,6 +391,8 @@ function NowPlaying({ initial, name }: { initial: State; name?: string; }) {
                         (jukebox.repeat ?? "off") === "one" ? "repeating" : (jukebox.repeat ?? "off") === "all" ? "repeat all" : "",
                         jukebox.shuffle ? "shuffled" : "",
                         state.ducking ? "lowered while you talk" : "",
+                        state.preparing ? "getting it ready backwards" : state.reverse ? "backwards" : "",
+                        state.speed && state.speed !== 1 ? `${state.speed}×` : "",
                     ].filter(Boolean).join(" · ")
                     : "Tap a song below to play it"}
             icon={findAssetId("MusicIcon") ? <TableRow.Icon source={findAssetId("MusicIcon")!} /> : undefined}
@@ -376,6 +447,7 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
 
     useEffect(() => {
         applySettings();
+        applyFx();
         let alive = true;
         const tick = () => nativeState().then(next => alive && take(next));
         tick();
@@ -431,6 +503,7 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                 }} sub={inSheet ? undefined : "How loud the music is for everyone in the call."} />
 
                 <EffectsPad state={state} inSheet={inSheet} />
+                <FunPad state={state} inSheet={inSheet} refresh={refresh} />
 
                 <TableRowGroup title={`Songs and sounds (${songs.length})`}>
                     {songs.map(song => <TableRow
