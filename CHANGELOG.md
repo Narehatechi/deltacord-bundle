@@ -1,3 +1,10 @@
+## [1.52.3](https://github.com/Narehatechi/deltacord-bundle/compare/v1.52.2...v1.52.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* the Jukebox sheet scrolls ([fd2d5d7](https://github.com/Narehatechi/deltacord-bundle/commit/fd2d5d78faf96809ca67919c839f06ea7f558c82))
+
 ## [1.52.2](https://github.com/Narehatechi/deltacord-bundle/compare/v1.52.1...v1.52.2) (2026-11-29)
 
 
