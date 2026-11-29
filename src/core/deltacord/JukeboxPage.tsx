@@ -93,7 +93,13 @@ function applySettings() {
  * when shown from a call or the Jukebox sheet.
  */
 let note: { text: string; bad: boolean; at: number; } | undefined;
-const say = (text: string, bad = false) => void (note = { text, bad, at: Date.now() });
+const noteListeners = new Set<() => void>();
+const say = (text: string, bad = false) => {
+    note = { text, bad, at: Date.now() };
+    noteListeners.forEach(l => l());
+    // Gone again after five seconds.
+    setTimeout(() => noteListeners.forEach(l => l()), 5100);
+};
 
 function fail(e: unknown) {
     say(String((e as Error)?.message ?? e), true);
@@ -200,6 +206,36 @@ function removeSong(song: Song) {
     />);
 }
 
+/** Everyone who wants the newest state (just the Now playing line, which shows the time). */
+const listeners = new Set<(state: State) => void>();
+
+/**
+ * What decides how the page looks, apart from the song's time. The page only redraws when this
+ * changes: redrawing it every moment for the clock interrupted scrolling.
+ */
+const shapeOf = (s: State | null | undefined) => s ? JSON.stringify([s.path, !!s.playing, !!s.paused, !!s.micOpen, s.micRate, s.error, (s.effectsPlaying ?? 0) > 0, s.duration]) : String(s);
+
+/** The Now playing row: the only part that changes every moment (its clock). */
+function NowPlaying({ initial, name }: { initial: State; name?: string; }) {
+    const [state, setState] = useState(initial);
+    useEffect(() => {
+        listeners.add(setState);
+        return () => void listeners.delete(setState);
+    }, []);
+    const active = !!state.playing;
+    return <TableRowGroup title="Now playing">
+        <TableRow
+            label={active ? (name ?? "A song") : "Nothing"}
+            subLabel={state.error
+                ? `Couldn't play it: ${state.error}`
+                : active
+                    ? `${clock(state.position)}${state.duration ? ` / ${clock(state.duration)}` : ""}${state.paused ? " · paused" : ""}${jukebox.loop ? " · looping" : ""}`
+                    : "Tap a song below to play it"}
+            icon={findAssetId("MusicIcon") ? <TableRow.Icon source={findAssetId("MusicIcon")!} /> : undefined}
+        />
+    </TableRowGroup>;
+}
+
 /** A page scrolls on its own; in the sheet, the sheet does the scrolling. */
 function Scroller({ inSheet, children }: { inSheet: boolean; children: any; }) {
     return inSheet
@@ -211,12 +247,24 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
     useProxy(jukebox);
     // undefined: still asking the module; null: the module doesn't have the jukebox.
     const [state, setState] = useState<State | null | undefined>(undefined);
-    const refresh = () => nativeState().then(setState);
+    /** The newest state goes to the clock; the page itself only redraws when it looks different. */
+    const take = (next: State | null) => {
+        if (next) listeners.forEach(l => l(next));
+        setState(prev => (shapeOf(prev) === shapeOf(next) ? prev : next));
+    };
+    const refresh = () => nativeState().then(take);
+    const [, redraw] = useState(0);
+
+    useEffect(() => {
+        const onNote = () => redraw(n => n + 1);
+        noteListeners.add(onNote);
+        return () => void noteListeners.delete(onNote);
+    }, []);
 
     useEffect(() => {
         applySettings();
         let alive = true;
-        const tick = () => nativeState().then(next => alive && setState(next));
+        const tick = () => nativeState().then(next => alive && take(next));
         tick();
         const timer = setInterval(tick, 700);
         return () => {
@@ -265,17 +313,7 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                 <Text variant="text-sm/medium" color="text-muted">{status}</Text>
                 {note && Date.now() - note.at < 5000 && <Text variant="text-sm/semibold" color={note.bad ? "text-danger" : "text-positive"}>{note.text}</Text>}
 
-                <TableRowGroup title="Now playing">
-                    <TableRow
-                        label={active ? (current?.name ?? "A song") : "Nothing"}
-                        subLabel={state.error
-                            ? `Couldn't play it: ${state.error}`
-                            : active
-                                ? `${clock(state.position)}${state.duration ? ` / ${clock(state.duration)}` : ""}${state.paused ? " · paused" : ""}${jukebox.loop ? " · looping" : ""}`
-                                : "Tap a song below to play it"}
-                        icon={findAssetId("MusicIcon") ? <TableRow.Icon source={findAssetId("MusicIcon")!} /> : undefined}
-                    />
-                </TableRowGroup>
+                <NowPlaying initial={state} name={current?.name} />
                 {active && <View style={{ flexDirection: "row", gap: 8 }}>
                     <Button style={{ flex: 1 }} size="md" variant="primary" text={state.paused ? "Resume" : "Pause"} onPress={() => {
                         native("deltacord.jukebox.pause", !state.paused).then(refresh, fail);
