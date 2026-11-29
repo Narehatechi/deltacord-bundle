@@ -131,6 +131,34 @@ export function initDeltacordLate() {
             await fs.removeFile("jukebox-selftest");
             let result: unknown;
             try {
+                // TEMPORARY probe: what Discord has for accounts.
+                const found: any[] = [];
+                const re = /switchAccount|multiAccount|MultiAccount|logout|loginToken|setToken|getToken|AccountSwitch|addAccount|removeAccount/;
+                const look = (obj: any, id: any, where: string) => {
+                    if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return;
+                    let keys: string[] = [];
+                    try { keys = Object.getOwnPropertyNames(obj); } catch { }
+                    try { const proto = Object.getPrototypeOf(obj); if (proto && proto !== Object.prototype && proto !== Function.prototype) keys = keys.concat(Object.getOwnPropertyNames(proto)); } catch { }
+                    const hits = keys.filter(k => re.test(k));
+                    let name = "";
+                    try { name = obj.getName?.() ?? obj.displayName ?? obj.name ?? ""; } catch { }
+                    if (hits.length || re.test(String(name))) found.push({ id, where, name: String(name), hits: hits.slice(0, 30), keys: hits.length ? keys.filter(k => typeof k === "string").slice(0, 40) : undefined });
+                };
+                for (const [id, exp] of require("@metro/internals/modules").getModules("deltacord-probe-accounts", true)) {
+                    if (found.length > 80) break;
+                    try {
+                        look(exp, id, "exports");
+                        if (exp?.default && exp.default !== exp) look(exp.default, id, "default");
+                        if (exp && typeof exp === "object") for (const k of Object.keys(exp).slice(0, 20)) if (k !== "default") look(exp[k], id, k);
+                    } catch { }
+                }
+                result = { probe: found };
+            } catch (e) {
+                result = { error: String((e as Error)?.message ?? e) };
+            }
+            if (result) await fs.writeFile("jukebox-selftest-result.json", JSON.stringify(result, null, 1));
+            if (result) return;
+            try {
                 result = await require("@lib/api/native/bridge").callNative("deltacord.jukebox.selfTest");
             } catch (e) {
                 result = { error: String((e as Error)?.message ?? e) };
