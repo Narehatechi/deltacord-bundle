@@ -13,6 +13,9 @@ import { useEffect, useState } from "react";
 import { Dimensions, ScrollView, View } from "react-native";
 
 interface Song { path: string; name: string; size: number; }
+type Repeat = "off" | "all" | "one";
+const REPEATS: Repeat[] = ["off", "all", "one"];
+const REPEAT_LABEL: Record<Repeat, string> = { off: "Repeat: off", all: "Repeat: all", one: "Repeat: one" };
 
 export const jukebox = wrapSync(createStorage<{
     songs?: Song[];
@@ -27,6 +30,15 @@ export const jukebox = wrapSync(createStorage<{
     /** Hear the music yourself as well. */
     hear?: boolean;
     loop?: boolean;
+    /** After a song: stop, go on through the list ("all"), or play it again ("one"). */
+    repeat?: Repeat;
+    shuffle?: boolean;
+    /** Lower the music while you talk. */
+    duck?: boolean;
+    /** Fade songs in, and out when stopped. */
+    fade?: boolean;
+    /** How loud you hear it yourself, 0-1.5. */
+    hearVolume?: number;
     /** The Jukebox button in voice call controls. */
     button?: boolean;
 }>(createMMKVBackend("DELTACORD_JUKEBOX")));
@@ -42,6 +54,11 @@ interface State {
     micRate?: number;
     micReads?: number;
     effectsPlaying?: number;
+    queueLength?: number;
+    queueIndex?: number;
+    repeat?: Repeat;
+    shuffle?: boolean;
+    ducking?: boolean;
 }
 
 const VOLUMES = [0.25, 0.5, 0.75, 1, 1.5, 2];
@@ -86,7 +103,8 @@ async function nativeState(): Promise<State | null> {
 }
 
 function applySettings() {
-    native("deltacord.jukebox.set", jukebox.volume ?? 1, jukebox.voice ?? 1, jukebox.hear ?? true, jukebox.effectsVolume ?? 1).catch(() => { });
+    native("deltacord.jukebox.set", jukebox.volume ?? 1, jukebox.voice ?? 1, jukebox.hear ?? true, jukebox.effectsVolume ?? 1,
+        jukebox.duck ?? false, jukebox.fade ?? true, jukebox.hearVolume ?? 0.6).catch(() => { });
 }
 
 /**
@@ -175,10 +193,11 @@ function EffectsPad({ state, inSheet }: { state: State; inSheet: boolean; }) {
             {(state.effectsPlaying ?? 0) > 0 && <Button style={{ flex: 1 }} size="sm" variant="destructive" text="Stop sounds" onPress={() => {
                 native("deltacord.jukebox.stopEffects").catch(fail);
             }} />}
-            <Button style={{ flex: 1 }} size="sm" variant="secondary" text={`Effects volume ${Math.round(effectsVolume * 100)}%`} onPress={() => {
-                jukebox.effectsVolume = VOLUMES[(VOLUMES.indexOf(effectsVolume) + 1) % VOLUMES.length] ?? 1;
+            {inSheet && <Button style={{ flex: 1 }} size="sm" variant="secondary" text={`Effects ${Math.round(effectsVolume * 100)}%`} onPress={() => {
+                const i = VOLUMES.findIndex(v => v >= effectsVolume - 0.001);
+                jukebox.effectsVolume = VOLUMES[(i + 1) % VOLUMES.length] ?? 1;
                 applySettings();
-            }} />
+            }} />}
         </View>
         <Text variant="text-xs/medium" color="text-muted">
             {effects.length
@@ -188,9 +207,75 @@ function EffectsPad({ state, inSheet }: { state: State; inSheet: boolean; }) {
     </View>;
 }
 
+/** Plays the list from [song] on, with shuffle and repeat. */
 function play(song: Song) {
     applySettings();
-    native("deltacord.jukebox.play", song.path, jukebox.loop ?? false).catch(fail);
+    const songs = jukebox.songs ?? [];
+    const start = Math.max(0, songs.findIndex(s => s.path === song.path));
+    native("deltacord.jukebox.queue", JSON.stringify(songs.map(s => s.path)), start, jukebox.shuffle ?? false, jukebox.repeat ?? "off")
+        // An older module plays one song at a time.
+        .catch(() => native("deltacord.jukebox.play", song.path, (jukebox.repeat ?? "off") === "one").catch(fail));
+}
+
+/** Plays every song, from the top (or mixed up with shuffle). */
+function playAll() {
+    const songs = jukebox.songs ?? [];
+    if (!songs.length) return say("Add some songs first");
+    play(songs[0]);
+}
+
+const control = (method: string, ...args: any[]) => native(method, ...args).catch(() => say("That needs Deltacord module 1.30.0. Update it in the Manager.", true));
+
+function setMode(repeat: Repeat, shuffle: boolean) {
+    jukebox.repeat = repeat;
+    jukebox.shuffle = shuffle;
+    control("deltacord.jukebox.mode", repeat, shuffle);
+}
+
+/** A value with − and + buttons. */
+function Stepper({ label, value, step, min, max, onChange, sub }: { label: string; value: number; step: number; min: number; max: number; onChange: (v: number) => void; sub?: string; }) {
+    const set = (v: number) => onChange(Math.round(Math.min(max, Math.max(min, v)) * 100) / 100);
+    return <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text variant="text-md/semibold" style={{ flex: 1 }}>{label}</Text>
+            <Button size="sm" variant="secondary" text="−" onPress={() => set(value - step)} disabled={value <= min} />
+            <Text variant="text-md/bold" style={{ minWidth: 52, textAlign: "center" }}>{`${Math.round(value * 100)}%`}</Text>
+            <Button size="sm" variant="secondary" text="+" onPress={() => set(value + step)} disabled={value >= max} />
+        </View>
+        {sub && <Text variant="text-xs/medium" color="text-muted">{sub}</Text>}
+    </View>;
+}
+
+/** Skip, jump, pause and stop. */
+function Transport({ state, refresh }: { state: State; refresh: () => void; }) {
+    const after = () => refresh();
+    const many = (state.queueLength ?? 1) > 1 || (jukebox.repeat ?? "off") === "all";
+    return <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: 6 }}>
+            <Button style={{ flex: 1 }} size="md" variant="secondary" text="⏮" onPress={() => control("deltacord.jukebox.previous").then(after)} />
+            <Button style={{ flex: 1 }} size="md" variant="secondary" text="−10s" onPress={() => control("deltacord.jukebox.seek", -10, true).then(after)} />
+            <Button style={{ flex: 1.3 }} size="md" variant="primary" text={state.paused ? "▶" : "❚❚"} onPress={() => native("deltacord.jukebox.pause", !state.paused).then(after, fail)} />
+            <Button style={{ flex: 1 }} size="md" variant="secondary" text="+10s" onPress={() => control("deltacord.jukebox.seek", 10, true).then(after)} />
+            <Button style={{ flex: 1 }} size="md" variant="secondary" text="⏭" disabled={!many} onPress={() => control("deltacord.jukebox.next").then(after)} />
+        </View>
+        <View style={{ flexDirection: "row", gap: 6 }}>
+            <Button style={{ flex: 1 }} size="sm" variant="secondary" text="Restart" onPress={() => control("deltacord.jukebox.seek", 0, false).then(after)} />
+            <Button style={{ flex: 1 }} size="sm" variant="destructive" text="Stop" onPress={() => native("deltacord.jukebox.stop").then(after, fail)} />
+        </View>
+    </View>;
+}
+
+/** Repeat, shuffle and play all. */
+function Modes() {
+    const repeat = jukebox.repeat ?? "off";
+    const shuffle = jukebox.shuffle ?? false;
+    return <View style={{ flexDirection: "row", gap: 6 }}>
+        <Button style={{ flex: 1 }} size="sm" variant={repeat === "off" ? "secondary" : "primary"} text={REPEAT_LABEL[repeat]}
+            onPress={() => setMode(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length], shuffle)} />
+        <Button style={{ flex: 1 }} size="sm" variant={shuffle ? "primary" : "secondary"} text={shuffle ? "Shuffle: on" : "Shuffle: off"}
+            onPress={() => setMode(repeat, !shuffle)} />
+        <Button style={{ flex: 1 }} size="sm" variant="secondary" text="Play all" onPress={playAll} />
+    </View>;
 }
 
 function removeSong(song: Song) {
@@ -214,7 +299,7 @@ const listeners = new Set<(state: State) => void>();
  * What decides how the page looks, apart from the song's time. The page only redraws when this
  * changes: redrawing it every moment for the clock interrupted scrolling.
  */
-const shapeOf = (s: State | null | undefined) => s ? JSON.stringify([s.path, !!s.playing, !!s.paused, !!s.micOpen, s.micRate, s.error, (s.effectsPlaying ?? 0) > 0, s.duration]) : String(s);
+const shapeOf = (s: State | null | undefined) => s ? JSON.stringify([s.path, !!s.playing, !!s.paused, !!s.micOpen, s.micRate, s.error, (s.effectsPlaying ?? 0) > 0, s.duration, s.queueLength, s.queueIndex]) : String(s);
 
 /** The Now playing row: the only part that changes every moment (its clock). */
 function NowPlaying({ initial, name }: { initial: State; name?: string; }) {
@@ -230,7 +315,14 @@ function NowPlaying({ initial, name }: { initial: State; name?: string; }) {
             subLabel={state.error
                 ? `Couldn't play it: ${state.error}`
                 : active
-                    ? `${clock(state.position)}${state.duration ? ` / ${clock(state.duration)}` : ""}${state.paused ? " · paused" : ""}${jukebox.loop ? " · looping" : ""}`
+                    ? [
+                        `${clock(state.position)}${state.duration ? ` / ${clock(state.duration)}` : ""}`,
+                        state.paused ? "paused" : "",
+                        (state.queueLength ?? 0) > 1 ? `song ${(state.queueIndex ?? 0) + 1} of ${state.queueLength}` : "",
+                        (jukebox.repeat ?? "off") === "one" ? "repeating" : (jukebox.repeat ?? "off") === "all" ? "repeat all" : "",
+                        jukebox.shuffle ? "shuffled" : "",
+                        state.ducking ? "lowered while you talk" : "",
+                    ].filter(Boolean).join(" · ")
                     : "Tap a song below to play it"}
             icon={findAssetId("MusicIcon") ? <TableRow.Icon source={findAssetId("MusicIcon")!} /> : undefined}
         />
@@ -311,10 +403,6 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
     const active = !!state.playing;
     const volume = jukebox.volume ?? 1;
     const voice = jukebox.voice ?? 1;
-    const cycleVolume = () => {
-        jukebox.volume = VOLUMES[(VOLUMES.indexOf(volume) + 1) % VOLUMES.length] ?? 1;
-        applySettings();
-    };
     const cycleVoice = () => {
         const i = VOICES.findIndex(([v]) => v === voice);
         jukebox.voice = VOICES[(i + 1) % VOICES.length][0];
@@ -335,14 +423,12 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                 {note && Date.now() - note.at < 5000 && <Text variant="text-sm/semibold" color={note.bad ? "text-danger" : "text-positive"}>{note.text}</Text>}
 
                 <NowPlaying initial={state} name={current?.name} />
-                {active && <View style={{ flexDirection: "row", gap: 8 }}>
-                    <Button style={{ flex: 1 }} size="md" variant="primary" text={state.paused ? "Resume" : "Pause"} onPress={() => {
-                        native("deltacord.jukebox.pause", !state.paused).then(refresh, fail);
-                    }} />
-                    <Button style={{ flex: 1 }} size="md" variant="destructive" text="Stop" onPress={() => {
-                        native("deltacord.jukebox.stop").then(refresh, fail);
-                    }} />
-                </View>}
+                {active && <Transport state={state} refresh={refresh} />}
+                <Modes />
+                <Stepper label="Music volume" value={volume} step={0.1} min={0} max={2} onChange={v => {
+                    jukebox.volume = v;
+                    applySettings();
+                }} sub={inSheet ? undefined : "How loud the music is for everyone in the call."} />
 
                 <EffectsPad state={state} inSheet={inSheet} />
 
@@ -350,7 +436,7 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                     {songs.map(song => <TableRow
                         key={song.path}
                         label={song.name}
-                        subLabel={song.path === state.path && active ? "Playing · long-press to remove" : `${(song.size / 1048576).toFixed(1)} MB · long-press to remove`}
+                        subLabel={song.path === state.path && active ? "Playing · long-press to remove" : `${(song.size / 1048576).toFixed(1)} MB · tap to play from here · long-press to remove`}
                         icon={findAssetId(song.path === state.path && active ? "SpeakerIcon" : "PlayIcon") ? <TableRow.Icon source={findAssetId(song.path === state.path && active ? "SpeakerIcon" : "PlayIcon")!} /> : undefined}
                         onPress={() => play(song)}
                         onLongPress={() => removeSong(song)}
@@ -363,14 +449,16 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                     />
                 </TableRowGroup>
 
-                {inSheet && <Text variant="text-xs/medium" color="text-muted">Volume, your voice and loop are in Deltacord settings › Jukebox.</Text>}
+                {inSheet && <Text variant="text-xs/medium" color="text-muted">Your voice, ducking, fades and more are in Deltacord settings › Jukebox.</Text>}
+                {!inSheet && <Stepper label="Sound effects volume" value={jukebox.effectsVolume ?? 1} step={0.1} min={0} max={2} onChange={v => {
+                    jukebox.effectsVolume = v;
+                    applySettings();
+                }} />}
+                {!inSheet && <Stepper label="What you hear yourself" value={jukebox.hearVolume ?? 0.6} step={0.1} min={0} max={1.5} onChange={v => {
+                    jukebox.hearVolume = v;
+                    applySettings();
+                }} sub="Only on your phone; the call hears the music volume above." />}
                 {!inSheet && <TableRowGroup title="How it sounds">
-                    <TableRow
-                        label="Music volume"
-                        subLabel="How loud it is for everyone. Tap to change."
-                        trailing={<TableRow.TrailingText text={`${Math.round(volume * 100)}%`} />}
-                        onPress={cycleVolume}
-                    />
                     <TableRow
                         label="Your voice"
                         subLabel="Tap to change."
@@ -393,10 +481,22 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                         onValueChange={(v: boolean) => void (jukebox.button = v)}
                     />}
                     <TableSwitchRow
-                        label="Loop"
-                        subLabel="Start again from the top when it ends (applies to the next song you play)."
-                        value={jukebox.loop ?? false}
-                        onValueChange={(v: boolean) => void (jukebox.loop = v)}
+                        label="Lower the music when I talk"
+                        subLabel="The music dips under your voice and comes back up when you stop."
+                        value={jukebox.duck ?? false}
+                        onValueChange={(v: boolean) => {
+                            jukebox.duck = v;
+                            applySettings();
+                        }}
+                    />
+                    <TableSwitchRow
+                        label="Fade in and out"
+                        subLabel="Songs fade in when they start, and fade out when you stop them."
+                        value={jukebox.fade ?? true}
+                        onValueChange={(v: boolean) => {
+                            jukebox.fade = v;
+                            applySettings();
+                        }}
                     />
                 </TableRowGroup>}
 
