@@ -1,3 +1,10 @@
+## [1.52.2](https://github.com/Narehatechi/deltacord-bundle/compare/v1.52.1...v1.52.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* scrolling the Jukebox no longer gets stuck ([42ee3a5](https://github.com/Narehatechi/deltacord-bundle/commit/42ee3a58064fad3f8844c09a609c9f6bfd167065))
+
 ## [1.52.1](https://github.com/Narehatechi/deltacord-bundle/compare/v1.52.0...v1.52.1) (2026-11-27)
 
 
