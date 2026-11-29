@@ -8,8 +8,9 @@ import { findAssetId } from "@lib/api/assets";
 import { callNative, callNativeSync } from "@lib/api/native/bridge";
 import { openAlert } from "@lib/ui/alerts";
 import { AlertActionButton, AlertActions, AlertModal, Button, Stack, TableRow, TableRowGroup, TableSwitchRow, Text } from "@metro/common/components";
+import { findByProps } from "@metro/wrappers";
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Dimensions, ScrollView, View } from "react-native";
 
 interface Song { path: string; name: string; size: number; }
 
@@ -236,11 +237,31 @@ function NowPlaying({ initial, name }: { initial: State; name?: string; }) {
     </TableRowGroup>;
 }
 
-/** A page scrolls on its own; in the sheet, the sheet does the scrolling. */
+/**
+ * The scroll area for the sheet. Discord's sheets move with gestures, and a normal scroll area
+ * fights them (scrolling got stuck). The sheet library's own BottomSheetScrollView works with
+ * them; failing that, the gesture library's ScrollView; failing that, a normal one.
+ */
+let sheetScroll: any;
+function sheetScrollView() {
+    if (sheetScroll) return sheetScroll;
+    for (const [props, name] of [[["BottomSheetScrollView"], "BottomSheetScrollView"], [["ScrollView", "PanGestureHandler"], "ScrollView"]] as const) {
+        try {
+            const found = findByProps(...props)?.[name];
+            if (found) return sheetScroll = found;
+        } catch { }
+    }
+    return sheetScroll = ScrollView;
+}
+
+/** A page scrolls on its own; in the sheet, the sheet's own kind of scroll area. */
 function Scroller({ inSheet, children }: { inSheet: boolean; children: any; }) {
-    return inSheet
-        ? <View style={{ paddingBottom: 16 }}>{children}</View>
-        : <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 48 }}>{children}</ScrollView>;
+    if (!inSheet) return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 48 }}>{children}</ScrollView>;
+    const SheetScroll = sheetScrollView();
+    const height = Dimensions.get("window").height;
+    return <SheetScroll style={{ maxHeight: height * 0.7 }} contentContainerStyle={{ paddingBottom: 24 }} nestedScrollEnabled>
+        {children}
+    </SheetScroll>;
 }
 
 export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; }) {
@@ -342,7 +363,8 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                     />
                 </TableRowGroup>
 
-                <TableRowGroup title="How it sounds">
+                {inSheet && <Text variant="text-xs/medium" color="text-muted">Volume, your voice and loop are in Deltacord settings › Jukebox.</Text>}
+                {!inSheet && <TableRowGroup title="How it sounds">
                     <TableRow
                         label="Music volume"
                         subLabel="How loud it is for everyone. Tap to change."
@@ -376,7 +398,7 @@ export default function JukeboxPage({ inSheet = false }: { inSheet?: boolean; })
                         value={jukebox.loop ?? false}
                         onValueChange={(v: boolean) => void (jukebox.loop = v)}
                     />
-                </TableRowGroup>
+                </TableRowGroup>}
 
                 {!inSheet && <Text variant="text-xs/medium" color="text-muted">
                     Music sounds best with Noise Suppression off (Discord's Voice settings), since it's made to filter out anything that isn't a voice. Please only play things you're allowed to share, and be kind to the people in your call.
