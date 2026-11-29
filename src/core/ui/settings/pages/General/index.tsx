@@ -1,6 +1,7 @@
 import { isSafeMode, toggleSafeMode } from "@core/debug/safeMode";
 import { Strings } from "@core/i18n";
 import { PyoncordIcon } from "@core/ui/settings";
+import AccountsPage from "@core/deltacord/AccountsPage";
 import BackupPage from "@core/deltacord/BackupPage";
 import DoctorPage from "@core/deltacord/DoctorPage";
 import ExtrasPage from "@core/deltacord/ExtrasPage";
@@ -54,6 +55,7 @@ export default function General() {
                     {([
                         ["Deltalogger", "Every deleted and edited message it kept, searchable.", "TrashIcon", "Deltalogger", () => <LogBrowser />],
                         ["Tweaks", "No tracking, hide gift buttons, silent typing and more.", "SettingsIcon", "Tweaks", () => <TweaksSettings />],
+                        ["Accounts", "Switch between your Discord accounts.", "UserCircleIcon", "Accounts", () => <AccountsPage />],
                         ["Profiles", "Save and switch between profiles, everywhere or per server.", "UserIcon", "Profiles", () => <ProfilesPage />],
                         ["Jukebox", "Play music and sounds through your mic in voice calls.", "MusicIcon", "Jukebox", () => <JukeboxPage />],
                         ["Extras", "Text blips, save sound and ★ Saved toasts.", "StarIcon", "Extras", () => <ExtrasPage />],

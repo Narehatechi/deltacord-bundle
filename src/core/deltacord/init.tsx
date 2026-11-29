@@ -122,6 +122,9 @@ export function initDeltacordLate() {
     // A quiet safety net, well after startup so it never slows Discord down.
     setTimeout(() => void autoBackupIfDue(), 90_000);
 
+    // Saves an account just added with the account switcher, and keeps saved logins fresh.
+    setTimeout(() => void require("./accounts").syncCurrentAccount(), 20_000);
+
     // A jukebox check, asked for by leaving a file named jukebox-selftest (used by Deltacord's
     // own emulator test). The answer goes in jukebox-selftest-result.json.
     setTimeout(async () => {
