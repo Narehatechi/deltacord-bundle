@@ -1,3 +1,10 @@
+# [1.55.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.54.0...v1.55.0) (2026-11-29)
+
+
+### Features
+
+* account switcher: save your Discord accounts and switch between them ([a2067c5](https://github.com/Narehatechi/deltacord-bundle/commit/a2067c5c213a2dc986219ab1bd9d04e2edcdd2c2))
+
 # [1.54.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.53.0...v1.54.0) (2026-11-29)
 
 
