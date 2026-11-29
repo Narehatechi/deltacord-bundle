@@ -1,3 +1,10 @@
+# [1.53.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.52.3...v1.53.0) (2026-11-29)
+
+
+### Features
+
+* lots more Jukebox controls ([d077786](https://github.com/Narehatechi/deltacord-bundle/commit/d077786a1433b3e9b993a19e178b07489ec9de98))
+
 ## [1.52.3](https://github.com/Narehatechi/deltacord-bundle/compare/v1.52.2...v1.52.3) (2026-11-29)
 
 
