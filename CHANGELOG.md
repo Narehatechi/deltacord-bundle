@@ -1,3 +1,11 @@
+## [1.55.2](https://github.com/Narehatechi/deltacord-bundle/compare/v1.55.1...v1.55.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* theme backgrounds show again on Discord 356 ([57d0574](https://github.com/Narehatechi/deltacord-bundle/commit/57d057486c4e8f72b516d17c629f23f828974ab3))
+* toasts work on Discord 356 instead of crashing its toast area ([6e4b6bc](https://github.com/Narehatechi/deltacord-bundle/commit/6e4b6bc03da68e574b522ecce1699bc6119f9d26))
+
 ## [1.55.1](https://github.com/Narehatechi/deltacord-bundle/compare/v1.55.0...v1.55.1) (2026-12-02)
 
 
