@@ -1,3 +1,10 @@
+## [1.55.1](https://github.com/Narehatechi/deltacord-bundle/compare/v1.55.0...v1.55.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* the theme's chat background can't be switched off by an unreadable colour ([d5783d2](https://github.com/Narehatechi/deltacord-bundle/commit/d5783d2572111fd791fb5d4f7e10ef561119b1e4))
+
 # [1.55.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.54.0...v1.55.0) (2026-11-29)
 
 
