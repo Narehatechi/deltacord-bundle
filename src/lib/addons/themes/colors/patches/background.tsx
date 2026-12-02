@@ -39,18 +39,21 @@ function onRender(_: any, ret: any) {
         x => x && "HACK_fixModalInteraction" in x.props && x?.props?.style
     );
 
+    // Lets the picture show through the message list. Discord's colour can come in a form the
+    // colour library can't read; then the list is simply see-through, and the picture still shows.
+    // (If this threw, Deltacord's crash protection would turn the whole background off.)
     if (messagesComponent) {
-        const flattened = StyleSheet.flatten(messagesComponent.props.style);
-        const backgroundColor = chroma(
-            flattened.backgroundColor || "black"
-        ).alpha(
-            1 - (_colorRef.current.background?.opacity ?? 1)
-        ).hex();
-
-        messagesComponent.props.style = StyleSheet.flatten([
-            messagesComponent.props.style,
-            { backgroundColor }
-        ]);
+        let backgroundColor = "transparent";
+        try {
+            const flattened = StyleSheet.flatten(messagesComponent.props.style);
+            const base = flattened?.backgroundColor;
+            backgroundColor = chroma(typeof base === "string" || typeof base === "number" ? base : "black")
+                .alpha(1 - (_colorRef.current.background?.opacity ?? 1))
+                .hex();
+        } catch { }
+        try {
+            messagesComponent.props.style = StyleSheet.flatten([messagesComponent.props.style, { backgroundColor }]);
+        } catch { }
     }
 
     return <ThemeBackground>{ret}</ThemeBackground>;
