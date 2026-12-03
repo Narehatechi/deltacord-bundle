@@ -5,6 +5,7 @@ import AccountsPage from "@core/deltacord/AccountsPage";
 import BackupPage from "@core/deltacord/BackupPage";
 import DoctorPage from "@core/deltacord/DoctorPage";
 import ExtrasPage from "@core/deltacord/ExtrasPage";
+import FriendsBackupPage from "@core/deltacord/FriendsBackupPage";
 import JukeboxPage from "@core/deltacord/JukeboxPage";
 import ProfilesPage from "@core/deltacord/profiles/ProfilesPage";
 import LogBrowser from "@core/plugins/deltalogger/browser";
@@ -56,6 +57,7 @@ export default function General() {
                         ["Deltalogger", "Every deleted and edited message it kept, searchable.", "TrashIcon", "Deltalogger", () => <LogBrowser />],
                         ["Tweaks", "No tracking, hide gift buttons, silent typing and more.", "SettingsIcon", "Tweaks", () => <TweaksSettings />],
                         ["Accounts", "Switch between your Discord accounts.", "UserCircleIcon", "Accounts", () => <AccountsPage />],
+                        ["Friends backup", "Keep a list of your friends and servers in case you lose an account.", "FriendsIcon", "Friends backup", () => <FriendsBackupPage />],
                         ["Profiles", "Save and switch between profiles, everywhere or per server.", "UserIcon", "Profiles", () => <ProfilesPage />],
                         ["Jukebox", "Play music and sounds through your mic in voice calls.", "MusicIcon", "Jukebox", () => <JukeboxPage />],
                         ["Extras", "Text blips, save sound and ★ Saved toasts.", "StarIcon", "Extras", () => <ExtrasPage />],

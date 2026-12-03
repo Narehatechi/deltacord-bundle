@@ -124,6 +124,8 @@ export function initDeltacordLate() {
 
     // Saves an account just added with the account switcher, and keeps saved logins fresh.
     setTimeout(() => void require("./accounts").syncCurrentAccount(), 20_000);
+    // A friends list saved once a day, for if you ever lose this account.
+    setTimeout(() => void require("./friendsBackup").autoSaveFriends(), 45_000);
 
     // A jukebox check, asked for by leaving a file named jukebox-selftest (used by Deltacord's
     // own emulator test). The answer goes in jukebox-selftest-result.json.
