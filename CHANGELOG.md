@@ -1,3 +1,10 @@
+# [1.56.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.55.2...v1.56.0) (2026-12-03)
+
+
+### Features
+
+* friends backup: keep a list of your friends, group chats and servers in case you lose an account ([3f7a20d](https://github.com/Narehatechi/deltacord-bundle/commit/3f7a20d2b9ae449fcbaa3c96db7931a1b6a9300d))
+
 ## [1.55.2](https://github.com/Narehatechi/deltacord-bundle/compare/v1.55.1...v1.55.2) (2026-12-02)
 
 
