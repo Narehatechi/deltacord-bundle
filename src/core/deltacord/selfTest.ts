@@ -72,7 +72,10 @@ const NEEDS: Record<string, Array<[string, () => boolean | string]>> = {
         ["Slash commands added", () => commands("fancy")],
         ["Styles text", () => STYLES.bold.apply("Ab") === "𝐀𝐛"],
     ],
-    "deltacord.translate": [["Slash commands added", () => commands("translate", "translate-preview")]],
+    "deltacord.translate": [
+        ["Slash commands added", () => commands("translate", "translate-preview")],
+        ["Message menu (openLazy)", () => fn(findByProps("openLazy", "hideActionSheet"), "openLazy")],
+    ],
     "deltacord.dictionary": [["Slash commands added", () => commands("define")]],
     "deltacord.calculator": [
         ["Slash commands added", () => commands("calc")],
