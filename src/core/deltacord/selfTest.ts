@@ -66,6 +66,8 @@ const NEEDS: Record<string, Array<[string, () => boolean | string]>> = {
     "deltacord.freeemojis": [
         ["Emoji permission check", () => fn(findByProps("canUseEmojisEverywhere"), "canUseEmojisEverywhere")],
         ["Sending messages", () => fn(messageUtil, "sendMessage")],
+        ["Sticker permission check", () => fn(findByProps("getStickerSendability", "isSendableSticker"), "getStickerSendability")],
+        ["Sending stickers", () => fn(messageUtil, "sendStickers")],
     ],
     "deltacord.funcommands": [["Slash commands added", () => commands("roll", "coinflip", "choose", "8ball", "determination", "mock", "uwu", "reverse", "clap")]],
     "deltacord.fancytext": [
