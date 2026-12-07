@@ -1,3 +1,11 @@
+# [1.57.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.56.0...v1.57.0) (2026-12-07)
+
+
+### Features
+
+* Free Emojis sends stickers you can't use as images ([2e8356d](https://github.com/Narehatechi/deltacord-bundle/commit/2e8356d319ddde3b1057ea76bff8e5b6e61d5f4b))
+* Translate in the message menu: long-press a message to read it in your language ([316b5e7](https://github.com/Narehatechi/deltacord-bundle/commit/316b5e7b65363e93533283114bf0eb4a0b3a6b78))
+
 # [1.56.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.55.2...v1.56.0) (2026-12-03)
 
 
