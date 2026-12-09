@@ -12,6 +12,7 @@ import { NavigationNative } from "@metro/common";
 import DiscordSoundsPage from "./DiscordSoundsPage";
 import { announceSave, customSound, ExtrasSettings, extrasSettings, getExtras, importSoundFile, importSoundLink, previewSound, resetEffect, SoundEffect } from "./extras";
 import HideThingsPage from "./HideThingsPage";
+import { showSusieAd } from "./susieAd";
 import { promptReload, syncThemeFont } from "./themeFont";
 
 const icon = (name: string) => {
@@ -49,6 +50,17 @@ export default function ExtrasPage() {
                             } catch { }
                         }}
                     />
+                </TableRowGroup>
+
+                <TableRowGroup title="Susie ads">
+                    <TableSwitchRow
+                        label="Susie ads"
+                        subLabel="Now and then (at most every few days), a [[Specil Deal]] for Susie, Narehate Productions' bot. Only you see it."
+                        icon={icon("StarIcon")}
+                        value={extrasSettings.susieAds !== false}
+                        onValueChange={(v: boolean) => void (extrasSettings.susieAds = v)}
+                    />
+                    <TableRow label="Show one now" subLabel="See what the [[Deal]] is." onPress={showSusieAd} />
                 </TableRowGroup>
 
                 <TableRowGroup title="Text blips">
