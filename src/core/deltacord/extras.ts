@@ -38,6 +38,12 @@ export interface ExtrasSettings {
     lowSoundName?: string | null;
     /** Play the save sound when saving a profile. */
     profileSaveSound: boolean;
+    /** Now-and-then ads for Susie (off only when set to false). */
+    susieAds?: boolean;
+    // Bookkeeping for the Susie ads.
+    susieAdShownAt?: number;
+    susieAdFirstSeen?: number;
+    susieAdLast?: number;
 }
 
 export const DEFAULT_EXTRAS: ExtrasSettings = { textBlips: false, lowBlips: false, saveToasts: true, saveChime: false, themeFont: true, profileSaveSound: true };

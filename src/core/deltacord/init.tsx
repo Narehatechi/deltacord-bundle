@@ -133,6 +133,8 @@ export function initDeltacordLate() {
 
     // Saves an account just added with the account switcher, and keeps saved logins fresh.
     setTimeout(() => void require("./accounts").syncCurrentAccount(), 20_000);
+    // Now and then, a [[Specil Deal]] for Susie (Extras > Susie ads).
+    require("./susieAd").maybeShowSusieAd();
     // A friends list saved once a day, for if you ever lose this account.
     setTimeout(() => void require("./friendsBackup").autoSaveFriends(), 45_000);
 
