@@ -162,7 +162,18 @@ export async function installTheme(url: string) {
     await fetchTheme(url);
 }
 
+/**
+ * Switches theme. When you switch it yourself, Discord's look cross-fades (Animations > Theme
+ * cross-fade) instead of snapping.
+ */
 export function selectTheme(theme: VdThemeInfo | null, write = true) {
+    if (isUserTime()) {
+        return require("@core/deltacord/animations").crossFade(() => selectThemeNow(theme, write));
+    }
+    return selectThemeNow(theme, write);
+}
+
+function selectThemeNow(theme: VdThemeInfo | null, write = true) {
     announceSave(theme ? `Theme set: ${theme.data?.name ?? "theme"}` : "Theme turned off");
     // Deltacord's themes bring the Determination font; only for the user's own choices, not startup or Safe Mode.
     if (isUserTime() && !settings.safeMode?.enabled) onThemeChosen(theme?.id ?? null);

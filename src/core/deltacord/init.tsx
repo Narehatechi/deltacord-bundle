@@ -122,6 +122,15 @@ export function initDeltacordLate() {
     // A quiet safety net, well after startup so it never slows Discord down.
     setTimeout(() => void autoBackupIfDue(), 90_000);
 
+    // Smooth screen transitions in Discord, and the startup setting for the module.
+    try {
+        const anim = require("./animations");
+        anim.startTransitions();
+        anim.saveForModule();
+    } catch (e) {
+        console.error("[Deltacord] Animations couldn't start", e);
+    }
+
     // Saves an account just added with the account switcher, and keeps saved logins fresh.
     setTimeout(() => void require("./accounts").syncCurrentAccount(), 20_000);
     // A friends list saved once a day, for if you ever lose this account.

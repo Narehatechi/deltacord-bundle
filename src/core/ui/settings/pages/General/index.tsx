@@ -2,6 +2,7 @@ import { isSafeMode, toggleSafeMode } from "@core/debug/safeMode";
 import { Strings } from "@core/i18n";
 import { PyoncordIcon } from "@core/ui/settings";
 import AccountsPage from "@core/deltacord/AccountsPage";
+import AnimationsPage from "@core/deltacord/AnimationsPage";
 import BackupPage from "@core/deltacord/BackupPage";
 import DoctorPage from "@core/deltacord/DoctorPage";
 import ExtrasPage from "@core/deltacord/ExtrasPage";
@@ -61,6 +62,7 @@ export default function General() {
                         ["Profiles", "Save and switch between profiles, everywhere or per server.", "UserIcon", "Profiles", () => <ProfilesPage />],
                         ["Jukebox", "Play music and sounds through your mic in voice calls.", "MusicIcon", "Jukebox", () => <JukeboxPage />],
                         ["Extras", "Text blips, save sound and ★ Saved toasts.", "StarIcon", "Extras", () => <ExtrasPage />],
+                        ["Animations", "Smooth screens, theme cross-fades, a drifting background and more.", "SparklesIcon", "Animations", () => <AnimationsPage />],
                         ["Backup & restore", "Save or move your plugins, themes and settings.", "DownloadIcon", "Backup & restore", () => <BackupPage />],
                         ["Doctor", "Check that everything's working and copy a report.", "WrenchIcon", "Doctor", () => <DoctorPage />],
                     ] as const).map(([label, subLabel, iconName, title, render]) => (

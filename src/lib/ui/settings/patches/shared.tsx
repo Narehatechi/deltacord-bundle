@@ -1,3 +1,4 @@
+import Entrance from "@core/deltacord/Entrance";
 import { NavigationNative } from "@metro/common";
 import { findByPropsLazy } from "@metro/wrappers";
 import { ErrorBoundary } from "@ui/components";
@@ -13,7 +14,7 @@ export const CustomPageRenderer = React.memo(() => {
 
     React.useEffect(() => void navigation.setOptions({ ...args }), []);
 
-    return <ErrorBoundary><PageComponent /></ErrorBoundary>;
+    return <ErrorBoundary><Entrance><PageComponent /></Entrance></ErrorBoundary>;
 });
 
 export function wrapOnPress(
