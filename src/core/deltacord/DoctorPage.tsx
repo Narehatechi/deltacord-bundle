@@ -102,6 +102,20 @@ export async function runChecks(): Promise<Check[]> {
         const supported = isThemeSupported();
         add({ group: "Theme", label: "Theme support", value: supported ? "yes" : "no", status: supported ? "ok" : "bad", hint: supported ? undefined : "Reinstall Deltacord from the installer." });
         add({ group: "Theme", label: "Current theme", value: getCurrentTheme()?.data?.name ?? "none", status: "info" });
+        try {
+            const picture = getCurrentTheme()?.data?.background?.url;
+            if (picture) {
+                const { backgroundStatus } = require("@lib/addons/themes/colors/patches/background");
+                const drawn = backgroundStatus.drawn > 0;
+                add({
+                    group: "Theme",
+                    label: "Chat background",
+                    value: `${backgroundStatus.how}${drawn ? ` · drawn ${backgroundStatus.drawn}×` : " · not drawn yet"}`,
+                    status: drawn ? "ok" : backgroundStatus.how === "not found" ? "bad" : "warn",
+                    hint: drawn ? undefined : "Open a chat, then run Doctor again. If it still says not drawn, send the report.",
+                });
+            }
+        } catch { }
         const builtins = BUILTIN_THEME_IDS.filter(id => themes[id]).length;
         add({ group: "Theme", label: "Built-in themes", value: `${builtins} of ${BUILTIN_THEME_IDS.length} installed`, status: "info" });
         add({ group: "Theme", label: "Font", value: (fonts as any).__selected ?? "Discord's default", status: "info" });
