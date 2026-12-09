@@ -12,8 +12,10 @@ import { AlertActionButton, AlertActions, AlertModal } from "@metro/common/compo
 
 import { extrasSettings } from "./extras";
 
-/** Where "GET SUSIE" goes. */
-export const SUSIE_LINK = "";
+/** Adds Susie to a server. */
+export const SUSIE_LINK = "https://discord.com/oauth2/authorize?client_id=1510146664617218178";
+/** Susie's home server, for help and news. */
+export const SUSIE_SERVER = "https://discord.gg/S9r2Cfbf4";
 
 const DAY = 86_400_000;
 const EVERY = 3 * DAY;
@@ -62,7 +64,8 @@ export function showSusieAd() {
         title={ad.title}
         content={ad.text}
         actions={<AlertActions>
-            {SUSIE_LINK && <AlertActionButton text="GET [[SUSIE]] !!" variant="primary" onPress={() => url.openURL(SUSIE_LINK)} />}
+            <AlertActionButton text="GET [[SUSIE]] !!" variant="primary" onPress={() => url.openURL(SUSIE_LINK)} />
+            <AlertActionButton text="VISIT HER [[Home]]" variant="secondary" onPress={() => url.openURL(SUSIE_SERVER)} />
             <AlertActionButton text="Not now" variant="secondary" />
             <AlertActionButton text="NEVER [[Again]]" variant="secondary" onPress={() => void (extrasSettings.susieAds = false)} />
         </AlertActions>}
