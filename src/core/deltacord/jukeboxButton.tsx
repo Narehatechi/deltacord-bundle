@@ -12,6 +12,7 @@ import { ActionSheet } from "@metro/common/components";
 import { findByProps, findByPropsLazy } from "@metro/wrappers";
 import { Component, Fragment, cloneElement, createElement, isValidElement } from "react";
 
+import Entrance from "./Entrance";
 import JukeboxPage, { jukebox } from "./JukeboxPage";
 
 const TARGET = "VoicePanelSoundboardButton";
@@ -22,7 +23,9 @@ function JukeboxSheet() {
     // The page inside scrolls with the sheet's own kind of scroll area (see JukeboxPage).
     return <ActionSheet>
         <ErrorBoundary>
-            <JukeboxPage inSheet />
+            <Entrance rise={8}>
+                <JukeboxPage inSheet />
+            </Entrance>
         </ErrorBoundary>
     </ActionSheet>;
 }

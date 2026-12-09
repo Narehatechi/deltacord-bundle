@@ -7,7 +7,9 @@ import { findByDisplayNameLazy } from "@metro";
 import { findByFilePath } from "@metro/wrappers";
 import { getLazyContext } from "@metro/lazy";
 import chroma from "chroma-js";
-import { ImageBackground, StyleSheet } from "react-native";
+import { isOn } from "@core/deltacord/animations";
+import { useEffect, useRef } from "react";
+import { Animated, Easing, ImageBackground, StyleSheet, View } from "react-native";
 import { logger } from "@lib/utils/logger";
 
 const Messages = findByDisplayNameLazy("MessagesConnected");
@@ -23,6 +25,12 @@ function ThemeBackground({ children }: { children: React.ReactNode; }) {
         return children;
     }
 
+    if (isOn("drift")) {
+        return <DriftingBackground uri={_colorRef.current.background.url} blur={_colorRef.current.background?.blur}>
+            {children}
+        </DriftingBackground>;
+    }
+
     return <ImageBackground
         style={{ flex: 1, height: "100%" }}
         source={{ uri: _colorRef.current.background?.url }}
@@ -30,6 +38,37 @@ function ThemeBackground({ children }: { children: React.ReactNode; }) {
     >
         {children}
     </ImageBackground>;
+}
+
+/**
+ * The picture drifts and zooms very slowly (about half a minute each way), like a slow camera
+ * pan. Moved on the native side, so it costs Discord nothing while you scroll.
+ */
+function DriftingBackground({ uri, blur, children }: { uri: string; blur?: number; children: React.ReactNode; }) {
+    const t = useRef(new Animated.Value(0)).current;
+    useEffect(() => {
+        const loop = Animated.loop(Animated.sequence([
+            Animated.timing(t, { toValue: 1, duration: 28_000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+            Animated.timing(t, { toValue: 0, duration: 28_000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ]));
+        loop.start();
+        return () => loop.stop();
+    }, []);
+    return <View style={{ flex: 1, height: "100%", overflow: "hidden" }}>
+        <Animated.Image
+            source={{ uri }}
+            blurRadius={blur}
+            resizeMode="cover"
+            style={[StyleSheet.absoluteFill, {
+                transform: [
+                    { scale: t.interpolate({ inputRange: [0, 1], outputRange: [1.08, 1.16] }) },
+                    { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [-10, 10] }) },
+                    { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) },
+                ],
+            }]}
+        />
+        {children}
+    </View>;
 }
 
 function onRender(_: any, ret: any) {
