@@ -1,3 +1,12 @@
+# [1.58.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.57.0...v1.58.0) (2026-12-09)
+
+
+### Features
+
+* now-and-then Susie ads in a certain salesman's voice ([c411036](https://github.com/Narehatechi/deltacord-bundle/commit/c4110363ce90bdd5c1a8605dc4731aeb006bff37))
+* smooth animations, each with its own switch ([29f60c4](https://github.com/Narehatechi/deltacord-bundle/commit/29f60c40dbc2f53dcf057e9c30c6091cbe3f08a7))
+* Susie ads link to Susie's invite and her home server ([529536e](https://github.com/Narehatechi/deltacord-bundle/commit/529536e390a283b7ec9d79166094ba8590b021ae))
+
 # [1.57.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.56.0...v1.57.0) (2026-12-07)
 
 
