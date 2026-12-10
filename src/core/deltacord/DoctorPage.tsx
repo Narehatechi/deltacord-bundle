@@ -110,7 +110,7 @@ export async function runChecks(): Promise<Check[]> {
                 add({
                     group: "Theme",
                     label: "Chat background",
-                    value: `${backgroundStatus.how}${drawn ? ` · drawn ${backgroundStatus.drawn}×` : " · not drawn yet"}`,
+                    value: `${backgroundStatus.how}${drawn ? ` · drawn ${backgroundStatus.drawn}×` : " · not drawn yet"} · see-through: ${[...require("@lib/addons/themes/colors/patches/resolver").seeThroughColors].join(", ") || "none yet"}`,
                     status: drawn ? "ok" : backgroundStatus.how === "not found" ? "bad" : "warn",
                     hint: drawn ? undefined : "Open a chat, then run Doctor again. If it still says not drawn, send the report.",
                 });
