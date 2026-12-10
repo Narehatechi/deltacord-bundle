@@ -4,7 +4,7 @@ import { after } from "@lib/api/patcher";
 import { useObservable } from "@lib/api/storage";
 import { findInReactTree } from "@lib/utils";
 import { findByDisplayNameLazy } from "@metro";
-import { findByFilePath } from "@metro/wrappers";
+import { findByFilePath, findByName } from "@metro/wrappers";
 import { getLazyContext } from "@metro/lazy";
 import chroma from "chroma-js";
 import { isOn } from "@core/deltacord/animations";
@@ -13,6 +13,9 @@ import { Animated, Easing, ImageBackground, StyleSheet, View } from "react-nativ
 import { logger } from "@lib/utils/logger";
 
 const Messages = findByDisplayNameLazy("MessagesConnected");
+
+/** For Doctor: how the chat background got into Discord's message list, and if it's being drawn. */
+export const backgroundStatus = { how: "not yet" as string, drawn: 0 };
 
 function ThemeBackground({ children }: { children: React.ReactNode; }) {
     useObservable([colorsPref]);
@@ -72,6 +75,7 @@ function DriftingBackground({ uri, blur, children }: { uri: string; blur?: numbe
 }
 
 function onRender(_: any, ret: any) {
+    backgroundStatus.drawn++;
     if (!_colorRef.current || !_colorRef.current.background?.url) return;
 
     // The message list's own background, made see-through so the picture shows. Older Discord
@@ -114,8 +118,18 @@ function renderHolder(messages: any) {
  * time it draws the chat.
  */
 function patchExport(): (() => void) | undefined {
-    const exports = findByFilePath("modules/messages/native/Messages.tsx");
+    // Found by the function's own name (Discord 356 no longer gives it a displayName), or by its file.
+    let exports: any;
+    try {
+        exports = findByName("MessagesConnected", false);
+    } catch { }
+    if (typeof exports?.default !== "function") {
+        try {
+            exports = findByFilePath("modules/messages/native/Messages.tsx");
+        } catch { }
+    }
     if (typeof exports?.default !== "function") return undefined;
+    backgroundStatus.how = "message list (by name)";
     return after("default", exports, onRender);
 }
 
@@ -139,6 +153,7 @@ export default function patchChatBackground() {
         }
         try {
             unpatch = after("render", holder, onRender);
+            backgroundStatus.how = "message list (render)";
         } catch (e) {
             logger.error("Failed to patch chat background.", e);
         }
@@ -150,6 +165,18 @@ export default function patchChatBackground() {
     } catch (e) {
         logger.error("Failed to patch chat background.", e);
     }
+    // Discord 356's message list has no displayName, so the lookup above never answers. Look for
+    // it by name and file instead, as Discord loads (it's loaded with the first chat you open).
+    let tries = 0;
+    const retry = () => {
+        if (stopped || unpatch) return;
+        try {
+            unpatch = patchExport();
+        } catch { }
+        if (!unpatch && ++tries < 40) setTimeout(retry, 3_000);
+        else if (!unpatch) backgroundStatus.how = "not found";
+    };
+    setTimeout(retry, 1_500);
     return () => {
         stopped = true;
         unpatch?.();
