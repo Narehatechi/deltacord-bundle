@@ -1,3 +1,10 @@
+## [1.58.1](https://github.com/Narehatechi/deltacord-bundle/compare/v1.58.0...v1.58.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* theme backgrounds on Discord 356, found by the message list's own name ([c96ed25](https://github.com/Narehatechi/deltacord-bundle/commit/c96ed253afacd132bf0029e08f393f3669f6d6c3))
+
 # [1.58.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.57.0...v1.58.0) (2026-12-09)
 
 
