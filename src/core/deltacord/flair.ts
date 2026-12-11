@@ -45,6 +45,8 @@ export const flairSettings = wrapSync(createStorage<{
     mine?: Flair;
     /** Show other people's flair (on by default). */
     showOthers?: boolean;
+    /** Your own messages get a soft band in your name colour (only on your screen). */
+    highlightMine?: boolean;
     /** Name gradients (experimental: Discord's gradient format isn't confirmed). */
     gradients?: boolean;
     /** The list from GitHub, kept so flair shows straight away next start. */
@@ -104,9 +106,15 @@ function flairFor(authorId: string): Flair | null {
 
 const color = (hex: string) => processColor(hex) as unknown as number;
 
-function decorate(message: any) {
+function decorate(row: any) {
+    const message = row.message;
     const authorId = message?.authorId;
     if (!authorId) return;
+    const me = UserStore.getCurrentUser?.()?.id;
+    if (flairSettings.highlightMine && String(authorId) === me && !row.backgroundHighlight) {
+        const tint = cleanFlair(flairSettings.mine)?.name?.[0] ?? "#FFFFFF";
+        row.backgroundHighlight = { backgroundColor: color(`${tint}1A`), gutterColor: color(tint) };
+    }
     const f = flairFor(String(authorId));
     if (!f) return;
     if (f.name?.length) {
@@ -141,7 +149,7 @@ export function startFlair() {
     let errors = 0;
     unpatch = after("generate", RowManager.prototype, (_: any[], row: any) => {
         try {
-            if (row?.message) decorate(row.message);
+            if (row?.message) decorate(row);
         } catch (e) {
             if (++errors <= 3) console.error("[Deltacord] Flair couldn't style a row", e);
         }

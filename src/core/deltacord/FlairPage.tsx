@@ -37,7 +37,7 @@ function Preview({ f }: { f: Flair; }) {
                     ? <Text variant="text-md/bold">{[...name].map((ch, i, all) => <Text key={i} variant="text-md/bold" style={{ color: mix(c1, c2, all.length > 1 ? i / (all.length - 1) : 0) }}>{ch}</Text>)}</Text>
                     : <Text variant="text-md/bold" style={c1 ? { color: c1 } : undefined}>{name}</Text>}
                 {f.tag && <View style={{ backgroundColor: f.tag.bg, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>
-                    <Text variant="text-xxs/bold" style={{ color: f.tag.fg }}>{f.tag.text}</Text>
+                    <Text variant="text-xs/bold" style={{ color: f.tag.fg }}>{f.tag.text}</Text>
                 </View>}
                 <Text variant="text-xs/medium" color="text-muted">Today at 8:45</Text>
             </View>
@@ -134,6 +134,15 @@ export default function FlairPage() {
                     Opens GitHub with your flair filled in (you need a GitHub account). Once it's added to the list, every Deltacord user sees it, within a few hours.
                 </Text>
             </Stack>
+
+            <TableRowGroup title="Your messages">
+                <TableSwitchRow
+                    label="Highlight my messages"
+                    subLabel="A soft band in your name colour on your own messages, so they stand out. Only on your screen."
+                    value={!!flairSettings.highlightMine}
+                    onValueChange={(v: boolean) => void (flairSettings.highlightMine = v)}
+                />
+            </TableRowGroup>
 
             <TableRowGroup title="Other people">
                 <TableSwitchRow
