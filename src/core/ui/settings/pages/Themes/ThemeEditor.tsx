@@ -5,9 +5,10 @@
  */
 import { saveCustomTheme } from "@lib/addons/themes";
 import { Palette } from "@lib/addons/themes/builtin/deltarune";
-import { cleanPalette, CustomTheme, customThemes, newCustomId, STARTERS } from "@lib/addons/themes/custom";
+import { cleanPalette, CustomTheme, customThemes, hasLocalPicture, newCustomId, paletteFromPicture, PictureColor, STARTERS, themeCode } from "@lib/addons/themes/custom";
+import { callNative } from "@lib/api/native/bridge";
 import { findAssetId } from "@lib/api/assets";
-import { NavigationNative } from "@metro/common";
+import { clipboard, NavigationNative } from "@metro/common";
 import { Button, Stack, TableRow, TableRowGroup, Text, TextInput } from "@metro/common/components";
 import { showToast } from "@ui/toasts";
 import chroma from "chroma-js";
@@ -180,6 +181,49 @@ export default function ThemeEditor({ editId, startId }: { editId?: string; star
     const [busy, setBusy] = useState(false);
 
     const set = (k: Key) => (v: string) => setPalette(p => ({ ...p, [k]: v }));
+    const isLocal = bgUrl.startsWith("file://");
+
+    /** A picture from the phone, copied into Discord's files so it stays even if you delete the original. */
+    const pickPicture = async () => {
+        try {
+            const picked: any = await callNative("deltacord.files.pick", "image/*", "pyoncord/backgrounds", 25);
+            if (!picked?.path) return;
+            setBgUrl(`file://${picked.path}`);
+            showToast("Picture chosen. Try Colors from this picture!", findAssetId("ImageIcon"));
+        } catch (e: any) {
+            showToast(`Couldn't open your photos: ${e?.message ?? e}`, findAssetId("XSmallIcon"));
+        }
+    };
+
+    /** Builds the whole palette around the background picture. */
+    const colorsFromPicture = async () => {
+        try {
+            const colors = await callNative("deltacord.image.colors", bgUrl) as PictureColor[];
+            if (!colors?.length) return showToast("That picture has no colours to use", findAssetId("XSmallIcon"));
+            setPalette(p => paletteFromPicture(colors, p));
+            showToast("★ Colours made from your picture", findAssetId("StarIcon"));
+        } catch (e: any) {
+            showToast(String(e?.message ?? e).includes("No method") || String(e?.message ?? e).includes("not")
+                ? "Needs Deltacord module 1.34.0 or newer"
+                : `Couldn't read the picture: ${e?.message ?? e}`, findAssetId("XSmallIcon"));
+        }
+    };
+
+    const current = (): CustomTheme => ({
+        id: existing?.id ?? newCustomId(name),
+        name: name.trim() || "My Theme",
+        palette,
+        base,
+        background: bgUrl.trim() ? { url: bgUrl.trim(), alpha: bgAlpha } : null,
+    });
+
+    const copyCode = () => {
+        const theme = current();
+        clipboard.setString(themeCode(theme));
+        showToast(hasLocalPicture(theme)
+            ? "Code copied! Your picture is on your phone, so friends get the colours only"
+            : "Code copied! Friends paste it in Themes > Paste a theme code", findAssetId("CopyIcon"));
+    };
 
     const startFrom = (id: string) => {
         const starter = STARTERS.find(s => s.id === id);
@@ -192,16 +236,10 @@ export default function ThemeEditor({ editId, startId }: { editId?: string; star
 
     const save = async () => {
         if (!name.trim()) return showToast("Give your theme a name first", findAssetId("XSmallIcon"));
-        if (bgUrl.trim() && !/^https:\/\//i.test(bgUrl.trim())) return showToast("The background needs a link starting with https://", findAssetId("XSmallIcon"));
+        if (bgUrl.trim() && !/^(https|file):\/\//i.test(bgUrl.trim())) return showToast("The background needs a link starting with https://, or a picture from your photos", findAssetId("XSmallIcon"));
         setBusy(true);
         try {
-            const theme: CustomTheme = {
-                id: existing?.id ?? newCustomId(name),
-                name: name.trim(),
-                palette,
-                base,
-                background: bgUrl.trim() ? { url: bgUrl.trim(), alpha: bgAlpha } : null,
-            };
+            const theme = current();
             await saveCustomTheme(theme);
             showToast(`★ ${theme.name} saved and on`, findAssetId("StarIcon"));
             navigation.goBack();
@@ -250,8 +288,15 @@ export default function ThemeEditor({ editId, startId }: { editId?: string; star
 
             <TableRowGroup title="Background picture">
                 <View style={{ padding: 12, gap: 10 }}>
-                    <Text variant="text-xs/medium" color="text-muted">A picture behind the chat. Paste a link to an image (a Discord attachment link works), or leave it empty for none.</Text>
-                    <TextInput size="md" value={bgUrl} onChange={setBgUrl} placeholder="https://…/background.png" isClearable={true} autoCapitalize="none" />
+                    <Text variant="text-xs/medium" color="text-muted">A picture behind the chat: one from your photos, or a link to an image. Leave it empty for none.</Text>
+                    <Stack direction="horizontal" spacing={8}>
+                        <Button size="sm" variant="primary" text="Choose from your photos" onPress={pickPicture} />
+                        {!!bgUrl.trim() && <Button size="sm" variant="secondary" text="Remove" onPress={() => setBgUrl("")} />}
+                    </Stack>
+                    {isLocal
+                        ? <Text variant="text-xs/semibold">A picture from your photos</Text>
+                        : <TextInput size="md" value={bgUrl} onChange={setBgUrl} placeholder="https://…/background.png" isClearable={true} autoCapitalize="none" />}
+                    {isLocal && <Button size="md" variant="secondary" text="★ Colors from this picture" onPress={colorsFromPicture} />}
                     <Stack direction="horizontal" spacing={8}>
                         {[0.15, 0.3, 0.5, 0.75].map(a => <Button key={a} size="sm" variant={Math.abs(bgAlpha - a) < 0.01 ? "primary" : "secondary"} text={`${Math.round(a * 100)}%`} onPress={() => setBgAlpha(a)} />)}
                     </Stack>
@@ -259,6 +304,7 @@ export default function ThemeEditor({ editId, startId }: { editId?: string; star
             </TableRowGroup>
 
             <Button size="lg" variant="primary" text={busy ? "Saving…" : existing ? "Save changes" : "Save and use this theme"} disabled={busy} onPress={save} />
+            <Button size="md" variant="secondary" text="Copy share code" onPress={copyCode} />
             <Text variant="text-xs/medium" color="text-muted">
                 Saved themes are fitted to every colour in your Discord version and appear in Themes, where you can switch, edit or delete them.
             </Text>

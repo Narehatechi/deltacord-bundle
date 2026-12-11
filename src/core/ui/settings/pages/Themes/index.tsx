@@ -2,8 +2,10 @@ import { formatString, Strings } from "@core/i18n";
 import AddonPage from "@core/ui/components/AddonPage";
 import ThemeCard from "@core/ui/settings/pages/Themes/ThemeCard";
 import { openThemeEditor } from "@core/ui/settings/pages/Themes/ThemeEditor";
+import { themeFromCode } from "@lib/addons/themes/custom";
+import { showToast } from "@lib/ui/toasts";
 import { useProxy } from "@core/vendetta/storage";
-import { getCurrentTheme, installTheme, themes, VdThemeInfo } from "@lib/addons/themes";
+import { getCurrentTheme, installTheme, saveCustomTheme, themes, VdThemeInfo } from "@lib/addons/themes";
 import { colorsPref } from "@lib/addons/themes/colors/preferences";
 import { updateBunnyColor } from "@lib/addons/themes/colors/updater";
 import { Author } from "@lib/addons/types";
@@ -54,6 +56,14 @@ export default function Themes() {
                         icon={findAssetId("PaintPaletteIcon") ?? findAssetId("PencilIcon")}
                         onPress={() => openThemeEditor(navigation)}
                     />
+                    <Button
+                        size="md"
+                        variant="secondary"
+                        text="Paste a theme code"
+                        icon={findAssetId("ClipboardListIcon") ?? findAssetId("CopyIcon")}
+                        style={{ marginTop: 8 }}
+                        onPress={pasteThemeCode}
+                    />
                 </View>;
             }}
             CardComponent={ThemeCard}
@@ -93,4 +103,18 @@ export default function Themes() {
             }}
         />
     );
+}
+
+/** Adds a theme someone shared with a code (copied from the editor's Copy share code). */
+async function pasteThemeCode() {
+    try {
+        const { clipboard } = require("@metro/common");
+        const text = String(await clipboard.getString?.() ?? "");
+        const theme = themeFromCode(text);
+        if (!theme) return showToast("Copy a theme code first (it starts with deltacord-theme:)", findAssetId("XSmallIcon"));
+        await saveCustomTheme(theme);
+        showToast(`★ ${theme.name} added and on`, findAssetId("StarIcon"));
+    } catch (e: any) {
+        showToast(`Couldn't add that theme: ${e?.message ?? e}`, findAssetId("XSmallIcon"));
+    }
 }
