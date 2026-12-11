@@ -24,6 +24,35 @@ const SEMANTIC_FALLBACK_MAP: Record<string, string> = {
     "BG_SURFACE_RAISED": "BACKGROUND_MOBILE_PRIMARY"
 };
 
+/**
+ * The colours Discord paints the chat area with. With a theme picture on, they're made partly
+ * see-through (as much as the theme's background alpha asks), so the picture behind the message
+ * list shows. Discord 356 and newer paint the chat from these instead of from one view Deltacord
+ * could reach, so this is where the picture gets let through.
+ */
+const CHAT_AREA = new Set([
+    "BG_BASE_PRIMARY", "BACKGROUND_PRIMARY", "CHAT_BACKGROUND", "CHAT_BACKGROUND_DEFAULT",
+    "BG_BASE_CHAT", "BACKGROUND_BASE_LOWEST", "BG_BASE_LOWEST", "MOBILE_CHAT_BACKGROUND",
+]);
+/** For Doctor: which chat colours were made see-through. */
+export const seeThroughColors = new Set<string>();
+
+function seeThrough(name: string, color: any) {
+    const bg = _colorRef.current?.background;
+    if (!bg?.url || !CHAT_AREA.has(name) || typeof color !== "string") return color;
+    try {
+        if (require("@lib/addons/themes/colors/preferences").colorsPref.customBackground === "hidden") return color;
+    } catch { }
+    try {
+        const out = chroma(color);
+        const alpha = out.alpha() * (1 - (bg.opacity ?? 1));
+        seeThroughColors.add(name);
+        return out.alpha(alpha).hex();
+    } catch {
+        return color;
+    }
+}
+
 export default function patchDefinitionAndResolver() {
     // Discord draws some areas in another theme on purpose: a profile with bright theme colours
     // (an orange banner, say) gets the light theme. With a Deltacord theme on, those areas mixed
@@ -73,18 +102,18 @@ export default function patchDefinitionAndResolver() {
             }
 
             if (semanticDef?.value) {
-                if (semanticDef.opacity === 1) return semanticDef.value;
-                return chroma(semanticDef.value).alpha(semanticDef.opacity).hex();
+                if (semanticDef.opacity === 1) return seeThrough(name, semanticDef.value);
+                return seeThrough(name, chroma(semanticDef.value).alpha(semanticDef.opacity).hex());
             }
 
             const rawValue = _colorRef.current.raw[colorDef.raw];
             if (rawValue) {
                 // Set opacity if needed
-                return colorDef.opacity === 1 ? rawValue : chroma(rawValue).alpha(colorDef.opacity).hex();
+                return seeThrough(name, colorDef.opacity === 1 ? rawValue : chroma(rawValue).alpha(colorDef.opacity).hex());
             }
 
             // Fallback to default
-            return orig(...args);
+            return seeThrough(name, orig(...args));
         }),
         () => {
             // Not the actual module but.. yeah.
