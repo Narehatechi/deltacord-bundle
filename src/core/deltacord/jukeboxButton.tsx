@@ -45,9 +45,10 @@ function iconComponent() {
     return musicIcon = null;
 }
 
+/** The icon of the button the Jukebox is drawn from (soundboard, camera, share...), to swap for a music one. */
 const isSoundboardIcon = (value: any) => {
     const name = value?.displayName ?? value?.name ?? value?.type?.name ?? value?.render?.name;
-    return typeof name === "string" && /Soundboard/i.test(name);
+    return typeof name === "string" && (/Soundboard/i.test(name) || /Icon$/.test(name)) && !/^Music|Headphones/.test(name);
 };
 
 /** The soundboard button, turned into the Jukebox button. */
@@ -120,7 +121,18 @@ class Contained extends Component<{ children: any; }, { failed: boolean; }> {
 export const seenCallParts = new Set<string>();
 
 /** Is this the soundboard button (the Jukebox button goes right after it)? */
-const isTarget = (name: string) => name === TARGET || (/Soundboard/.test(name) && /Button$/.test(name) && !/Picker|Sheet|Upsell|Item|Sound(Preview|Button)/.test(name));
+const isTarget = (name: string) => name === TARGET || (/Soundboard/.test(name) && /Button$/.test(name) && !/Picker|Sheet|Upsell|Item|Sound(Preview|Button)|^Dock/.test(name));
+
+/**
+ * Discord 357's call bar: camera, mic, screen share, soundboard or activities, hang up. When
+ * there's no soundboard button (some calls don't show one), the Jukebox goes just before hang
+ * up instead, drawn from whichever bar button came right before it so it looks the same.
+ */
+const isBarButton = (name: string) => /^(Video|Camera|Mute|Screenshare|Activities|Soundboard|AudioRoute|Stream)Button$/.test(name);
+const isHangUp = (name: string) => /^(DisconnectCallButton|DockHangUpButton|HangUpButton)$/.test(name);
+/** The last bar button drawn, and whether the Jukebox already went in during this redraw. */
+let lastBarButton: { type: any; props: any; at: number; } | undefined;
+let insertedAt = 0;
 
 /**
  * Discord's soundboard button, drawn again as the Jukebox button. The soundboard button's own
@@ -138,10 +150,29 @@ function withJukebox(type: any, ret: any) {
     jukeboxButtonStatus.found = true;
     if (jukebox.button === false) return ret;
     jukeboxButtonStatus.drawn++;
+    insertedAt = Date.now();
     return createElement(Fragment, { key: (ret as any).key ?? undefined },
         ret,
         createElement(Contained, { key: "deltacord-jukebox" },
             createElement(JukeboxDockButton, { ...(ret as any).props, soundboardButton: render })),
+    );
+}
+
+/** The Jukebox just before hang up, looking like the bar button drawn before it. */
+function beforeHangUp(ret: any) {
+    const template = lastBarButton;
+    // Same redraw only (the bar draws its buttons one after another, within a moment).
+    if (!template || Date.now() - template.at > 250 || Date.now() - insertedAt < 250) return ret;
+    const render = renderOf(template.type);
+    if (!render || !isValidElement(ret)) return ret;
+    jukeboxButtonStatus.found = true;
+    if (jukebox.button === false) return ret;
+    jukeboxButtonStatus.drawn++;
+    insertedAt = Date.now();
+    return createElement(Fragment, { key: (ret as any).key ?? undefined },
+        createElement(Contained, { key: "deltacord-jukebox" },
+            createElement(JukeboxDockButton, { ...template.props, soundboardButton: render })),
+        ret,
     );
 }
 
@@ -159,9 +190,15 @@ export function startJukeboxButton() {
             const type = args[0];
             if (!type || typeof type === "string") return ret;
             const name = nameOf(type);
-            if (!name || (name.indexOf("Soundboard") < 0 && name.indexOf("VoicePanel") < 0 && name.indexOf("Dock") < 0)) return ret;
+            if (!name) return ret;
+            const bar = isBarButton(name);
+            const hangUp = isHangUp(name);
+            if (!bar && !hangUp && name.indexOf("Soundboard") < 0 && name.indexOf("VoicePanel") < 0 && name.indexOf("Dock") < 0) return ret;
             if (seenCallParts.size < 80) seenCallParts.add(name);
-            return isTarget(name) ? withJukebox(type, ret) : ret;
+            if (isTarget(name)) return withJukebox(type, ret);
+            if (bar) lastBarButton = { type, props: (ret as any)?.props ?? args[1] ?? {}, at: Date.now() };
+            if (hangUp) return beforeHangUp(ret);
+            return ret;
         } catch (e) {
             giveUp(e);
             return ret;
