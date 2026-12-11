@@ -1,0 +1,131 @@
+{
+ "version": 1,
+ "themes": [
+  {
+   "name": "Card Castle",
+   "author": "Deltacord",
+   "description": "Deep crimson and black with a gold accent, fit for royalty.",
+   "tags": [
+    "red",
+    "gold",
+    "dark"
+   ],
+   "code": "deltacord-theme:1:Card%20Castle:ffffff,ff3b3b,2ee05a,ff4f9a,b04dff,2fd6b0,080203,140608,20090d,2f0e13,43141b,5f1c27,f6eef0,c7aeb2,9c7c82,6b575a,ffd23f,ff8a2a,ff6b8a::"
+  },
+  {
+   "name": "Neon City",
+   "author": "Deltacord",
+   "description": "Midnight navy lit up with hot pink and cyan signs.",
+   "tags": [
+    "neon",
+    "blue",
+    "pink"
+   ],
+   "code": "deltacord-theme:1:Neon%20City:ffffff,ff3b3b,2ee05a,ff7ad9,9b6bff,2fffd0,020308,050614,080a21,0c0f31,111645,181f62,eeeff6,aeb0c7,7c7f9c,57596b,ff3fb4,ff8a2a,2ee6ff::"
+  },
+  {
+   "name": "Field of Hopes",
+   "author": "Deltacord",
+   "description": "Dark green fields under a soft yellow glow.",
+   "tags": [
+    "green",
+    "calm"
+   ],
+   "code": "deltacord-theme:1:Field%20of%20Hopes:ffffff,ff3b3b,2ee05a,ff9ecf,b28cff,4fe0b5,030706,07120f,0b1e17,112c23,183f32,225946,eef6f4,aec7be,7c9c92,576b64,f2e86d,ff8a2a,6fe3ff::"
+  },
+  {
+   "name": "Fluffy Prince",
+   "author": "Deltacord",
+   "description": "Soft lavender and pastel pink. Gentle, kind and very fluffy.",
+   "tags": [
+    "pastel",
+    "pink",
+    "purple"
+   ],
+   "code": "deltacord-theme:1:Fluffy%20Prince:ffffff,ff3b3b,2ee05a,ff9fd1,c7a6ff,8ff0d6,0b070e,130c18,1b1122,261730,331f41,462b5a,f3eef6,bcaec7,8f7c9c,63576b,ffb3de,ff8a2a,9fd8ff::"
+  },
+  {
+   "name": "Mansion Night",
+   "author": "Deltacord",
+   "description": "Cold blue halls with crisp white highlights.",
+   "tags": [
+    "blue",
+    "white"
+   ],
+   "code": "deltacord-theme:1:Mansion%20Night:ffe066,ff3b3b,2ee05a,ff86c8,9d7bff,44e0c8,030408,060b13,0a111f,0f192e,162441,1f335c,eef1f6,aeb6c7,7c879c,575e6b,ffffff,ff8a2a,5cc8ff::"
+  },
+  {
+   "name": "Midnight Bakery",
+   "author": "Deltacord",
+   "description": "Warm cocoa browns and a cream accent, like fresh pastries.",
+   "tags": [
+    "brown",
+    "warm",
+    "cozy"
+   ],
+   "code": "deltacord-theme:1:Midnight%20Bakery:ffffff,ff3b3b,2ee05a,ff9fb8,c79bff,7fe0c4,070503,110c08,1c130d,291d14,3b291c,533a28,f6f2ee,c7b8ae,9c8a7c,6b5f57,ffcf8a,ff8a2a,8fd3ff::"
+  },
+  {
+   "name": "Snowfall",
+   "author": "Deltacord",
+   "description": "Icy greys and snow-white, quiet and cold.",
+   "tags": [
+    "white",
+    "ice",
+    "calm"
+   ],
+   "code": "deltacord-theme:1:Snowfall:ffffff,ff3b3b,2ee05a,f7b2d9,b9a8ff,9ff2e2,0a0d10,0f151a,151d23,1d2830,263540,364a59,eef3f6,aebcc7,7c8f9c,57636b,dff4ff,ff8a2a,8fdcff::"
+  },
+  {
+   "name": "Toxic Waste",
+   "author": "Deltacord",
+   "description": "Near-black with radioactive lime. Handle with care.",
+   "tags": [
+    "green",
+    "neon"
+   ],
+   "code": "deltacord-theme:1:Toxic%20Waste:ffffff,ff3b3b,2ee05a,ff5fd2,b76bff,3cffa0,050803,0c1306,131f0a,1c2e0f,284116,385c1f,f2f6ee,b8c7ae,8a9c7c,5f6b57,9dff3c,ff8a2a,3cffd0::"
+  },
+  {
+   "name": "Sunset Arcade",
+   "author": "Deltacord",
+   "description": "Purple dusk and an orange sunset over the arcade cabinets.",
+   "tags": [
+    "purple",
+    "orange"
+   ],
+   "code": "deltacord-theme:1:Sunset%20Arcade:ffe14d,ff3b3b,2ee05a,ff5fa8,b36bff,3ce0c8,070308,110613,1b0a1f,290f2e,3a1641,521f5c,f5eef6,c2aec7,977c9c,67576b,ff9a3c,ff8a2a,5ad1ff::"
+  },
+  {
+   "name": "Hero in Monochrome",
+   "author": "Deltacord",
+   "description": "Black and white, with one red heart. Determination.",
+   "tags": [
+    "black",
+    "white",
+    "red"
+   ],
+   "code": "deltacord-theme:1:Hero%20in%20Monochrome:ffffff,ff3b3b,2ee05a,ff6b6b,bdbdbd,e6e6e6,050505,0d0d0d,141414,1f1f1f,2b2b2b,3d3d3d,ffffff,c7aeae,9c7c7c,6b5757,ff2a2a,ff8a2a,d9d9d9::"
+  },
+  {
+   "name": "Deep Sea",
+   "author": "Deltacord",
+   "description": "The dark of the ocean floor with glowing teal life.",
+   "tags": [
+    "teal",
+    "blue"
+   ],
+   "code": "deltacord-theme:1:Deep%20Sea:ffffff,ff3b3b,2ee05a,ff7ac8,8d7bff,2effc4,020708,041115,071b22,0b2932,0f3948,155165,eef4f6,aec0c7,7c949c,57666b,2ee6d6,ff8a2a,4fb8ff::"
+  },
+  {
+   "name": "Strawberry Milk",
+   "author": "Deltacord",
+   "description": "Pink, sweet and a little sleepy.",
+   "tags": [
+    "pink",
+    "pastel"
+   ],
+   "code": "deltacord-theme:1:Strawberry%20Milk:ffffff,ff3b3b,2ee05a,ffa3c9,d1a3ff,8ff0d6,0e0709,180c10,221117,301720,411f2b,5a2b3b,f6eef1,c7aeb6,9c7c87,6b575e,ff8fb8,ff8a2a,9fd8ff::"
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import { formatString, Strings } from "@core/i18n";
 import AddonPage from "@core/ui/components/AddonPage";
 import ThemeCard from "@core/ui/settings/pages/Themes/ThemeCard";
 import { openThemeEditor } from "@core/ui/settings/pages/Themes/ThemeEditor";
+import { openThemeGallery } from "@core/ui/settings/pages/Themes/ThemeGallery";
 import { themeFromCode } from "@lib/addons/themes/custom";
 import { showToast } from "@lib/ui/toasts";
 import { useProxy } from "@core/vendetta/storage";
@@ -55,6 +56,14 @@ export default function Themes() {
                         text="Make your own theme"
                         icon={findAssetId("PaintPaletteIcon") ?? findAssetId("PencilIcon")}
                         onPress={() => openThemeEditor(navigation)}
+                    />
+                    <Button
+                        size="md"
+                        variant="secondary"
+                        text="Theme gallery"
+                        icon={findAssetId("ImageIcon") ?? findAssetId("StarIcon")}
+                        style={{ marginTop: 8 }}
+                        onPress={() => openThemeGallery(navigation)}
                     />
                     <Button
                         size="md"

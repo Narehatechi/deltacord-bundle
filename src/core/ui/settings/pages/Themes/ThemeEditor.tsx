@@ -79,7 +79,7 @@ function Swatch({ color, size = 28, selected, onPress }: { color: string; size?:
 }
 
 /** A small chat drawn with the palette, so you see the theme while you make it. */
-function Preview({ p, name }: { p: Palette; name: string; }) {
+export function Preview({ p, name }: { p: Palette; name: string; }) {
     const box = { borderRadius: 10, overflow: "hidden" as const, borderWidth: 1, borderColor: p.bg5 };
     return (
         <View style={box}>
