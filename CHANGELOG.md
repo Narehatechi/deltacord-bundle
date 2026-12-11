@@ -1,3 +1,18 @@
+# [1.59.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.58.2...v1.59.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* Jukebox call button on Discord 357 ([655aa53](https://github.com/Narehatechi/deltacord-bundle/commit/655aa5380d2b24875663efbe16f6c47cedabcbfa))
+
+
+### Features
+
+* flair: a name colour or gradient, a tag and an avatar decoration that Deltacord users see ([9988560](https://github.com/Narehatechi/deltacord-bundle/commit/9988560bfac3c9bc3332205930a7a38a68d17d93))
+* flair: highlight my messages in my name colour ([0ce42b2](https://github.com/Narehatechi/deltacord-bundle/commit/0ce42b2fb85b665485c2bc9d9836dd0846ea412c))
+* theme gallery: browse themes with previews and add one with a tap ([c3ca56b](https://github.com/Narehatechi/deltacord-bundle/commit/c3ca56b477101b23da5f0ec2604bbd5f68af5c6b))
+* theme maker: your own photos as the background, colours made from the picture, and share codes ([d26dd7b](https://github.com/Narehatechi/deltacord-bundle/commit/d26dd7b563f71e0678fe0785038de7fd7b30dd1e))
+
 ## [1.58.2](https://github.com/Narehatechi/deltacord-bundle/compare/v1.58.1...v1.58.2) (2026-12-11)
 
 
