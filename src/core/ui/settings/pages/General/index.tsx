@@ -6,6 +6,7 @@ import AnimationsPage from "@core/deltacord/AnimationsPage";
 import BackupPage from "@core/deltacord/BackupPage";
 import DoctorPage from "@core/deltacord/DoctorPage";
 import ExtrasPage from "@core/deltacord/ExtrasPage";
+import FlairPage from "@core/deltacord/FlairPage";
 import FriendsBackupPage from "@core/deltacord/FriendsBackupPage";
 import JukeboxPage from "@core/deltacord/JukeboxPage";
 import ProfilesPage from "@core/deltacord/profiles/ProfilesPage";
@@ -62,6 +63,7 @@ export default function General() {
                         ["Profiles", "Save and switch between profiles, everywhere or per server.", "UserIcon", "Profiles", () => <ProfilesPage />],
                         ["Jukebox", "Play music and sounds through your mic in voice calls.", "MusicIcon", "Jukebox", () => <JukeboxPage />],
                         ["Extras", "Text blips, save sound and ★ Saved toasts.", "StarIcon", "Extras", () => <ExtrasPage />],
+                        ["My flair", "A name colour, a tag and an avatar decoration other Deltacord users see.", "StarIcon", "My flair", () => <FlairPage />],
                         ["Animations", "Smooth screens, theme cross-fades, a drifting background and more.", "SparklesIcon", "Animations", () => <AnimationsPage />],
                         ["Backup & restore", "Save or move your plugins, themes and settings.", "DownloadIcon", "Backup & restore", () => <BackupPage />],
                         ["Doctor", "Check that everything's working and copy a report.", "WrenchIcon", "Doctor", () => <DoctorPage />],

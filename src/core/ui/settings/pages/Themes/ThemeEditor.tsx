@@ -56,7 +56,7 @@ const GROUPS: { title: string; keys: [Key, string, string][]; }[] = [
 ];
 
 /** Swatches: each hue at four shades, plus greys. */
-const SWATCHES: string[] = (() => {
+export const SWATCHES: string[] = (() => {
     const out: string[] = [];
     for (const l of [0.25, 0.45, 0.65, 0.82]) {
         for (let h = 0; h < 360; h += 30) out.push(chroma.hsl(h, l > 0.7 ? 0.9 : 0.75, l).hex());
@@ -67,7 +67,7 @@ const SWATCHES: string[] = (() => {
 
 const readable = (bg: string) => chroma.contrast(bg, "#000000") > chroma.contrast(bg, "#FFFFFF") ? "#000000" : "#FFFFFF";
 
-function Swatch({ color, size = 28, selected, onPress }: { color: string; size?: number; selected?: boolean; onPress?: () => void; }) {
+export function Swatch({ color, size = 28, selected, onPress }: { color: string; size?: number; selected?: boolean; onPress?: () => void; }) {
     return (
         <Pressable
             onPress={onPress}

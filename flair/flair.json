@@ -1,0 +1,5 @@
+{
+ "version": 1,
+ "about": "Flair shown in the chat to everyone who uses Deltacord. Keyed by Discord user ID. name: one or two #RRGGBB colours; tag: { text (up to 12), bg, fg }; decoration: one of the files in decorations/ without .png.",
+ "users": {}
+}

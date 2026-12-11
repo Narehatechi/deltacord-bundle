@@ -133,6 +133,12 @@ export function initDeltacordLate() {
 
     // Saves an account just added with the account switcher, and keeps saved logins fresh.
     setTimeout(() => void require("./accounts").syncCurrentAccount(), 20_000);
+    // Flair (name colours, tags, decorations) on chat rows, from the list on GitHub.
+    try {
+        require("./flair").startFlair();
+    } catch (e) {
+        console.error("[Deltacord] Flair couldn't start", e);
+    }
     // Now and then, a [[Specil Deal]] for Susie (Extras > Susie ads).
     require("./susieAd").maybeShowSusieAd();
     // A friends list saved once a day, for if you ever lose this account.

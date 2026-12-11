@@ -103,6 +103,10 @@ export async function runChecks(): Promise<Check[]> {
         add({ group: "Theme", label: "Theme support", value: supported ? "yes" : "no", status: supported ? "ok" : "bad", hint: supported ? undefined : "Reinstall Deltacord from the installer." });
         add({ group: "Theme", label: "Current theme", value: getCurrentTheme()?.data?.name ?? "none", status: "info" });
         try {
+            const { flairStatus } = require("./flair");
+            add({ group: "Theme", label: "Flair", value: `${flairStatus.listed} people listed · ${flairStatus.rows} rows styled${flairStatus.error ? ` · ${flairStatus.error}` : ""}`, status: flairStatus.error ? "warn" : "info" });
+        } catch { }
+        try {
             const picture = getCurrentTheme()?.data?.background?.url;
             if (picture) {
                 const { backgroundStatus } = require("@lib/addons/themes/colors/patches/background");
