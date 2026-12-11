@@ -1,3 +1,10 @@
+## [1.58.2](https://github.com/Narehatechi/deltacord-bundle/compare/v1.58.1...v1.58.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* theme pictures show through Discord 356+'s chat ([1daeb0c](https://github.com/Narehatechi/deltacord-bundle/commit/1daeb0c919b9f3bbc697772fa67bd9deb1540197))
+
 ## [1.58.1](https://github.com/Narehatechi/deltacord-bundle/compare/v1.58.0...v1.58.1) (2026-12-10)
 
 
