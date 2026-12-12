@@ -43,6 +43,8 @@ interface TypewriterSettings {
     soundFile?: string | null;
     /** The imported file's name (for the settings). */
     soundName?: string | null;
+    /** More sounds: with any, each letter plays one of these or the main sound, at random. */
+    extraSounds?: { file: string; name: string; }[];
     /** Each person's own voice: a sound and/or a pitch, by user id. */
     voices?: Record<string, Voice>;
 }
@@ -490,9 +492,20 @@ function startTyping(message: any, guildId?: string) {
     ticker ??= setInterval(tick, TICK);
 }
 
+/** The previous sound picked from the mix, so the same one rarely plays twice in a row. */
+let lastMixed = -1;
+
 function voiceSource(): string | undefined {
     try {
-        return store.soundFile ?? store.soundUrl ?? require("@core/deltacord/extras").builtinSound("blip.wav");
+        const main = store.soundFile ?? store.soundUrl ?? require("@core/deltacord/extras").builtinSound("blip.wav");
+        const extra = store.extraSounds ?? [];
+        if (!extra.length) return main;
+        // The main sound and the extra ones, one at random for each letter (never twice running).
+        const all = [main, ...extra.map(e => e.file)];
+        let i = Math.floor(Math.random() * all.length);
+        if (i === lastMixed) i = (i + 1) % all.length;
+        lastMixed = i;
+        return all[i];
     } catch {
         return undefined;
     }
@@ -791,12 +804,52 @@ function TypewriterSettingsPage() {
                 ) : null}
                 {store.soundFile || store.soundUrl ? (
                     <Button text="Back to Deltacord's blip" variant="secondary" onPress={() => {
-                        require("@core/deltacord/extras").removeSoundFile(store.soundFile);
+                        const extras = require("@core/deltacord/extras");
+                        extras.removeSoundFile(store.soundFile);
+                        for (const e of store.extraSounds ?? []) extras.removeSoundFile(e.file);
                         store.soundFile = null;
                         store.soundUrl = null;
                         store.soundName = null;
+                        store.extraSounds = [];
                     }} />
                 ) : null}
+                <TableRowGroup title={`Sound mix (${(store.extraSounds ?? []).length ? (store.extraSounds ?? []).length + 1 : 0})`}>
+                    <TableRow
+                        label="Mix in more sounds"
+                        subLabel="Add a few sounds and each letter plays one of them at random, along with the main one. Import them one at a time."
+                    />
+                    {(store.extraSounds ?? []).map((e, i) => <TableRow
+                        key={e.file}
+                        label={e.name}
+                        subLabel="Tap to hear it · long-press to remove"
+                        onPress={() => void require("@core/deltacord/extras").playSoundSource(e.file)}
+                        onLongPress={() => {
+                            require("@core/deltacord/extras").removeSoundFile(e.file);
+                            store.extraSounds = (store.extraSounds ?? []).filter((_, j) => j !== i);
+                        }}
+                    />)}
+                </TableRowGroup>
+                <Button
+                    text={busy ? "Working…" : "Add another sound"}
+                    variant="secondary"
+                    disabled={busy || (store.extraSounds ?? []).length >= 15}
+                    onPress={async () => {
+                        setBusy(true);
+                        try {
+                            const extras = require("@core/deltacord/extras");
+                            const picked = await extras.pickSound();
+                            if (picked) {
+                                store.extraSounds = [...(store.extraSounds ?? []), { file: picked.file, name: picked.name }];
+                                extras.preloadSound(picked.file);
+                                showToast(`Added to the mix: ${picked.name}`);
+                            }
+                        } catch (e: any) {
+                            showToast(e?.message ?? String(e));
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                />
                 <TableRowGroup title={`Voices for people (${Object.keys(store.voices ?? {}).length})`}>
                     {Object.keys(store.voices ?? {}).length
                         ? Object.entries(store.voices ?? {}).map(([id, v]) => (
@@ -834,6 +887,7 @@ export default defineCorePlugin({
         // Load the text sound now, so the first letter isn't silent.
         const source = voiceSource();
         if (source) require("@core/deltacord/extras").preloadSound(source);
+        for (const e of store.extraSounds ?? []) require("@core/deltacord/extras").preloadSound(e.file);
         undo = all(
             patchRows(),
             patchMessageMenu(),
