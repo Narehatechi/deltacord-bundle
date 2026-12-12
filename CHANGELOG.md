@@ -1,3 +1,10 @@
+# [1.60.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.59.0...v1.60.0) (2026-12-12)
+
+
+### Features
+
+* Deltavoice sound mix: several text sounds, one at random for each letter ([532539e](https://github.com/Narehatechi/deltacord-bundle/commit/532539e2a213a58e4d1c0c87075a492cbf18e466))
+
 # [1.59.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.58.2...v1.59.0) (2026-12-11)
 
 
