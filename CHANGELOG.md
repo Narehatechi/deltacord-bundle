@@ -1,3 +1,10 @@
+# [1.61.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.60.0...v1.61.0) (2026-12-13)
+
+
+### Features
+
+* Deltavoice: a sound mix for each person ([8b23fd3](https://github.com/Narehatechi/deltacord-bundle/commit/8b23fd3e517f3c03b88e73677ac175b08332a209))
+
 # [1.60.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.59.0...v1.60.0) (2026-12-12)
 
 
