@@ -55,6 +55,8 @@ export interface Voice {
     soundUrl?: string | null;
     soundFile?: string | null;
     soundName?: string | null;
+    /** More sounds for this person, mixed in at random like the main sound mix. */
+    extraSounds?: { file: string; name: string; }[];
     /** 0.5 (low) to 2 (high); 1 is normal. */
     pitch?: number;
 }
@@ -274,7 +276,10 @@ function redraw(channelId: string, id: string, guildId?: string) {
 export function voiceFor(userId?: string): { source?: string; pitch: number; } {
     const voice = userId ? store.voices?.[userId] : undefined;
     return {
-        source: voice?.soundFile ?? voice?.soundUrl ?? voiceSource(),
+        // Their own sound (and their own mix), or the default voice.
+        source: voice?.soundFile || voice?.soundUrl || voice?.extraSounds?.length
+            ? fromMix(voice.soundFile ?? voice.soundUrl ?? undefined, voice.extraSounds)
+            : voiceSource(),
         pitch: Math.min(2, Math.max(0.5, voice?.pitch ?? 1)),
     };
 }
@@ -323,14 +328,43 @@ function removeVoice(userId: string) {
     const voices = { ...(store.voices ?? {}) };
     const voice = voices[userId];
     if (!voice) return false;
-    require("@core/deltacord/extras").removeSoundFile(voice.soundFile);
+    const extras = require("@core/deltacord/extras");
+    extras.removeSoundFile(voice.soundFile);
+    for (const e of voice.extraSounds ?? []) extras.removeSoundFile(e.file);
     delete voices[userId];
     store.voices = voices;
     return true;
 }
 
 const describeVoice = (v: Voice) =>
-    `${v.soundName ? `sound "${v.soundName}"` : v.soundUrl ? "own sound" : "default sound"}${v.pitch && v.pitch !== 1 ? `, pitch ${v.pitch}` : ""}`;
+    `${v.soundName ? `sound "${v.soundName}"` : v.soundUrl ? "own sound" : "default sound"}${v.extraSounds?.length ? ` mixed with ${v.extraSounds.length} more` : ""}${v.pitch && v.pitch !== 1 ? `, pitch ${v.pitch}` : ""}`;
+
+/** Adds a sound to a person's mix (up to 15). */
+async function addToMix(userId: string, name: string) {
+    const extras = require("@core/deltacord/extras");
+    const picked = await extras.pickSound();
+    if (!picked) return false;
+    const voices = { ...(store.voices ?? {}) };
+    const voice: Voice = { ...(voices[userId] ?? {}), name };
+    if ((voice.extraSounds ?? []).length >= 15) throw new Error("That's 16 sounds already; remove one first");
+    voice.extraSounds = [...(voice.extraSounds ?? []), { file: picked.file, name: picked.name }];
+    extras.preloadSound(picked.file);
+    voices[userId] = voice;
+    store.voices = voices;
+    showToast(`${name}: added ${picked.name} to the mix`);
+    return true;
+}
+
+/** Empties a person's mix, keeping their main sound and pitch. */
+function clearMix(userId: string) {
+    const voices = { ...(store.voices ?? {}) };
+    const voice = voices[userId];
+    if (!voice?.extraSounds?.length) return;
+    const extras = require("@core/deltacord/extras");
+    for (const e of voice.extraSounds) extras.removeSoundFile(e.file);
+    voices[userId] = { ...voice, extraSounds: [] };
+    store.voices = voices;
+}
 
 let redrawGap = MIN_REDRAW_GAP;
 /** You sent a message: what's typing before it hurries (instead of jumping to the end). */
@@ -492,20 +526,24 @@ function startTyping(message: any, guildId?: string) {
     ticker ??= setInterval(tick, TICK);
 }
 
-/** The previous sound picked from the mix, so the same one rarely plays twice in a row. */
+/** The previous sound picked from a mix, so the same one rarely plays twice in a row. */
 let lastMixed = -1;
+
+/** One of [main, ...extra] at random, never the same as last time. */
+function fromMix(main: string | undefined, extra: { file: string; }[] | undefined): string | undefined {
+    if (!extra?.length) return main;
+    const all = [...(main ? [main] : []), ...extra.map(e => e.file)];
+    let i = Math.floor(Math.random() * all.length);
+    if (all.length > 1 && i === lastMixed) i = (i + 1) % all.length;
+    lastMixed = i;
+    return all[i];
+}
 
 function voiceSource(): string | undefined {
     try {
         const main = store.soundFile ?? store.soundUrl ?? require("@core/deltacord/extras").builtinSound("blip.wav");
-        const extra = store.extraSounds ?? [];
-        if (!extra.length) return main;
         // The main sound and the extra ones, one at random for each letter (never twice running).
-        const all = [main, ...extra.map(e => e.file)];
-        let i = Math.floor(Math.random() * all.length);
-        if (i === lastMixed) i = (i + 1) % all.length;
-        lastMixed = i;
-        return all[i];
+        return fromMix(main, store.extraSounds);
     } catch {
         return undefined;
     }
@@ -584,6 +622,22 @@ export function openVoiceEditor(userId: string, name: string) {
                     showToast(e?.message ?? String(e));
                 }
             }} />
+            <AlertActionButton text={voice?.extraSounds?.length ? `Add another sound (${voice.extraSounds.length + (voice.soundFile || voice.soundUrl ? 1 : 0)} in the mix)` : "Add another sound (mix)"} variant="secondary" onPress={async () => {
+                try {
+                    if (await addToMix(userId, name)) {
+                        lastSound = 0;
+                        playVoice(userId);
+                        openVoiceEditor(userId, name);
+                    }
+                } catch (e: any) {
+                    showToast(e?.message ?? String(e));
+                }
+            }} />
+            {voice?.extraSounds?.length ? <AlertActionButton text="Clear the mix" variant="secondary" onPress={() => {
+                clearMix(userId);
+                showToast(`${name}: back to one sound`);
+                openVoiceEditor(userId, name);
+            }} /> : null}
             <AlertActionButton text={`Higher (now ${pitch})`} variant="secondary" onPress={() => void changePitch(PITCH_STEP)} />
             <AlertActionButton text={`Lower (now ${pitch})`} variant="secondary" onPress={() => void changePitch(-PITCH_STEP)} />
             <AlertActionButton text="Play" variant="secondary" onPress={() => {
@@ -888,6 +942,7 @@ export default defineCorePlugin({
         const source = voiceSource();
         if (source) require("@core/deltacord/extras").preloadSound(source);
         for (const e of store.extraSounds ?? []) require("@core/deltacord/extras").preloadSound(e.file);
+        for (const v of Object.values(store.voices ?? {})) for (const e of v.extraSounds ?? []) require("@core/deltacord/extras").preloadSound(e.file);
         undo = all(
             patchRows(),
             patchMessageMenu(),
