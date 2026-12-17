@@ -1,3 +1,10 @@
+## [1.61.1](https://github.com/Narehatechi/deltacord-bundle/compare/v1.61.0...v1.61.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* flair can't lock anyone out of Discord ([e9fd8ff](https://github.com/Narehatechi/deltacord-bundle/commit/e9fd8ff205ae425d567f8cbcfebab4cb67b2830b))
+
 # [1.61.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.60.0...v1.61.0) (2026-12-13)
 
 
