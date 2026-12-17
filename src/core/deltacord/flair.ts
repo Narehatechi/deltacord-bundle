@@ -49,12 +49,22 @@ export const flairSettings = wrapSync(createStorage<{
     highlightMine?: boolean;
     /** Name gradients (experimental: Discord's gradient format isn't confirmed). */
     gradients?: boolean;
+    /**
+     * Set while a launch with flair is young. If it's still set at the next start, Discord closed
+     * within half a minute with flair on, so flair pauses itself until you turn it back on.
+     */
+    armedAt?: number;
+    /** Paused after Discord closed right after starting with flair on. */
+    paused?: boolean;
     /** The list from GitHub, kept so flair shows straight away next start. */
     published?: Record<string, Flair>;
     fetchedAt?: number;
 }>(createMMKVBackend("DELTACORD_FLAIR")));
 
-export const flairStatus = { rows: 0, listed: 0, error: "" };
+export const flairStatus = { rows: 0, listed: 0, error: "", paused: false };
+
+/** How long Discord has to stay open with flair on before the launch counts as safe. */
+const SAFE_AFTER = 30_000;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -120,9 +130,8 @@ function decorate(row: any) {
     if (f.name?.length) {
         message.usernameColor = color(f.name[0]);
         message.colorString = f.name[0];
-        if (f.name.length > 1 && flairSettings.gradients) {
-            message.roleColors = { primaryColor: color(f.name[0]), secondaryColor: color(f.name[1]), tertiaryColor: null };
-        }
+        // Gradients are left out: writing Discord's role gradient field in a form its native chat
+        // didn't expect closed Discord as soon as such a message was drawn.
     }
     // Discord's own tag (BOT, APP...) wins; flair only fills an empty spot.
     if (f.tag && !message.tagText) {
@@ -136,8 +145,27 @@ function decorate(row: any) {
 
 let unpatch: (() => void) | undefined;
 
+/** Turns flair back on after it paused itself. */
+export function resumeFlair() {
+    flairSettings.paused = false;
+    flairSettings.armedAt = undefined;
+    flairStatus.paused = false;
+}
+
 export function startFlair() {
     if (unpatch) return;
+    // The last launch with flair on closed within half a minute: something flair wrote made
+    // Discord's chat close. Pause it so Discord opens, and say so in My flair.
+    if (flairSettings.armedAt) {
+        flairSettings.paused = true;
+        flairSettings.armedAt = undefined;
+    }
+    if (flairSettings.paused) {
+        flairStatus.paused = true;
+        return;
+    }
+    flairSettings.armedAt = Date.now();
+    setTimeout(() => void (flairSettings.armedAt = undefined), SAFE_AFTER);
     refreshFlairList();
     flairStatus.listed = Object.keys(flairSettings.published ?? {}).length;
     let RowManager = findByName("RowManager");

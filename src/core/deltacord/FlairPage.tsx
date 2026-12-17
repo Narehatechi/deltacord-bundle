@@ -7,7 +7,7 @@ import { findByStoreNameLazy } from "@metro/wrappers";
 import { useState } from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 
-import { cleanFlair, DECORATIONS, decorationUrl, Flair, flairSettings, flairStatus, publishUrl, refreshFlairList } from "./flair";
+import { cleanFlair, DECORATIONS, decorationUrl, Flair, flairSettings, flairStatus, publishUrl, refreshFlairList, resumeFlair } from "./flair";
 
 const UserStore = findByStoreNameLazy("UserStore");
 
@@ -33,7 +33,7 @@ function Preview({ f }: { f: Flair; }) {
         </View>
         <View style={{ flex: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                {c2 && flairSettings.gradients
+                {c2
                     ? <Text variant="text-md/bold">{[...name].map((ch, i, all) => <Text key={i} variant="text-md/bold" style={{ color: mix(c1, c2, all.length > 1 ? i / (all.length - 1) : 0) }}>{ch}</Text>)}</Text>
                     : <Text variant="text-md/bold" style={c1 ? { color: c1 } : undefined}>{name}</Text>}
                 {f.tag && <View style={{ backgroundColor: f.tag.bg, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>
@@ -67,6 +67,14 @@ export default function FlairPage() {
 
     return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 48 }}>
         <Stack style={{ paddingVertical: 24, paddingHorizontal: 12 }} spacing={20}>
+            {flairSettings.paused && <View style={{ padding: 12, borderRadius: 12, backgroundColor: "rgba(255,80,80,0.15)", gap: 8 }}>
+                <Text variant="text-md/bold">Flair is paused</Text>
+                <Text variant="text-sm/medium">Discord closed right after starting while flair was on, so flair paused itself to let Discord open. Your flair is kept. Turn it back on to try again; if Discord closes again, it pauses again by itself.</Text>
+                <Button size="sm" variant="primary" text="Turn flair back on (after restart)" onPress={() => {
+                    resumeFlair();
+                    showToast("Flair comes back next time Discord starts");
+                }} />
+            </View>}
             <Preview f={cleanFlair(mine) ?? {}} />
             <Text variant="text-sm/medium" color="text-muted">
                 Your flair shows on your messages straight away on your screen. Publish it so every friend who uses Deltacord sees it too.
@@ -82,12 +90,7 @@ export default function FlairPage() {
                     {editing === "name1" && <ColorPicker value={name[0]} onChange={c => save({ ...mine, name: [c, ...name.slice(1)] })} />}
                     {editing === "name2" && <ColorPicker value={name[1]} onChange={c => save({ ...mine, name: [name[0] ?? "#FFFFFF", c] })} />}
                 </View>
-                <TableSwitchRow
-                    label="Gradient names (experimental)"
-                    subLabel="Uses Discord's new role gradients. If names look wrong or plain, turn this off; your first colour is used instead."
-                    value={!!flairSettings.gradients}
-                    onValueChange={(v: boolean) => void (flairSettings.gradients = v)}
-                />
+                <Text variant="text-xs/medium" color="text-muted" style={{ paddingHorizontal: 12, paddingBottom: 12 }}>Chat shows your first colour; the gradient shows in this preview only for now.</Text>
             </TableRowGroup>
 
             <TableRowGroup title="Tag">
