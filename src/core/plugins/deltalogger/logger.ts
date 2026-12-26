@@ -252,6 +252,10 @@ function keepDeleted(channelId: string, id: string, guildId?: string, bulk = fal
     const raw = rawCache.get(id);
     const content = withoutNotes(record.content ?? raw?.content ?? "");
     log.raw = raw ? { ...raw, content } : { ...rawFromRecord(record), content };
+    // Pictures kept as the message arrived take the place of Discord's (they're removed from its servers).
+    try {
+        require("./media").localize(log.raw);
+    } catch { }
     changed.add(id);
     stats.deletesKept++;
     bumpIndex();
@@ -402,6 +406,9 @@ export function interceptMessages() {
             switch (payload.type) {
                 case "MESSAGE_CREATE":
                     cacheRaw(payload.message);
+                    try {
+                        require("./media").onMessage(payload.message, payload.guildId);
+                    } catch { }
                     return;
 
                 case "MESSAGE_UPDATE":

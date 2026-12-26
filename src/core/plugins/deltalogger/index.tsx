@@ -14,7 +14,11 @@ import { announceSave } from "@core/deltacord/extras";
 import { startingInSafeMode } from "@core/deltacord/safeModeGate";
 
 import { defineCorePlugin } from "..";
-import LogBrowser, { exportLogsJson, exportLogsText, LogStats } from "./browser";
+import { exportLogsJson, exportLogsText } from "./browser";
+import { clearEvents, EVENT_KINDS, eventOn, events, eventStats, setEventOn } from "./events";
+import DeltaloggerHub from "./hub";
+import { BROWSER_STYLES } from "./look";
+import { clearMedia, mediaStats, PICTURE_DAYS_CHOICES, PICTURE_SCOPES, PICTURE_SIZE_CHOICES, PICTURE_STORAGE_CHOICES, storageUsed } from "./media";
 import { clearAllLogs, interceptMessages, stats } from "./logger";
 import { menuStatus, patchMessageMenu } from "./menu";
 import { patchRows, rowManagerFound, rowsStyledCount } from "./rows";
@@ -31,6 +35,12 @@ function startLogger() {
     // Listen right away so nothing is missed, and merge saved logs in as soon as they're read.
     cleanups.push(interceptMessages());
     cleanups.push(patchRows());
+    try {
+        cleanups.push(require("./events").startEvents());
+        require("./media").loadMedia();
+    } catch (e) {
+        console.error("[Deltalogger] The event log couldn't start", e);
+    }
     try {
         cleanups.push(patchMessageMenu());
     } catch (e) {
@@ -138,23 +148,23 @@ function SettingsComponent() {
                 <TableRowGroup>
                     <TableRow
                         arrow
-                        label="Browse what it caught"
-                        subLabel={`${totals.deleted} deleted · ${totals.edited} edited · ${totals.ghostPings} ghost pings. Search, filter, group, jump to them, open their files.`}
+                        label="Open the log"
+                        subLabel={`${totals.deleted} deleted · ${totals.edited} edited · ${events.length} events · ${storageUsed().deleted} pictures. Messages, events, pictures, people and numbers.`}
                         icon={icon("MagnifyingGlassIcon")}
                         onPress={() => navigation.push("BUNNY_CUSTOM_PAGE", {
                             title: "Deltalogger",
-                            render: () => <LogBrowser />,
+                            render: () => <DeltaloggerHub />,
                         })}
                     />
                     <TableRow
-                        arrow
-                        label="The numbers"
-                        subLabel="Who deletes and edits the most, where, and how the last week went."
-                        icon={icon("ListBulletsIcon")}
-                        onPress={() => navigation.push("BUNNY_CUSTOM_PAGE", {
-                            title: "Deltalogger numbers",
-                            render: () => <LogStats />,
-                        })}
+                        label="Look"
+                        subLabel={`${(BROWSER_STYLES.find(b => b.value === (settings.browserStyle ?? "classic")) ?? BROWSER_STYLES[0]).about}. Tap to change.`}
+                        icon={icon("PaintPaletteIcon")}
+                        trailing={<TableRow.TrailingText text={(BROWSER_STYLES.find(b => b.value === (settings.browserStyle ?? "classic")) ?? BROWSER_STYLES[0]).label} />}
+                        onPress={() => {
+                            settingsStore.browserStyle = cycle(BROWSER_STYLES.map(b => b.value), settings.browserStyle ?? "classic");
+                            announceSave();
+                        }}
                     />
                 </TableRowGroup>
                 <TableRowGroup title="Logging">
@@ -205,6 +215,96 @@ function SettingsComponent() {
                                 }}
                             />
                         ))}
+                </TableRowGroup>
+                {[...new Set(EVENT_KINDS.map(k => k.group))].map(group => (
+                    <TableRowGroup key={group} title={`Events: ${group}`}>
+                        {EVENT_KINDS.filter(k => k.group === group).map(k => (
+                            <TableSwitchRow
+                                key={k.kind}
+                                label={k.label}
+                                subLabel={k.about}
+                                value={eventOn(k.kind)}
+                                onValueChange={(v: boolean) => {
+                                    setEventOn(k.kind, v);
+                                    announceSave();
+                                }}
+                            />
+                        ))}
+                        {EVENT_KINDS.filter(k => k.group === group && eventOn(k.kind)).map(k => (
+                            <TableSwitchRow
+                                key={`toast-${k.kind}`}
+                                label={`Pop-up for ${k.label.toLowerCase()}`}
+                                value={!!settings.eventToasts?.[k.kind]}
+                                onValueChange={(v: boolean) => {
+                                    settingsStore.eventToasts = { ...(settings.eventToasts ?? {}), [k.kind]: v };
+                                    announceSave();
+                                }}
+                            />
+                        ))}
+                        {group === "Voice" && (
+                            <TableRow
+                                label="Which calls"
+                                subLabel="Tap to change."
+                                trailing={<TableRow.TrailingText text={(settings.voiceScope ?? "mine") === "all" ? "Every voice channel" : "Calls I'm in"} />}
+                                onPress={() => {
+                                    settingsStore.voiceScope = (settings.voiceScope ?? "mine") === "all" ? "mine" : "all";
+                                    announceSave();
+                                }}
+                            />
+                        )}
+                    </TableRowGroup>
+                ))}
+                <TableRowGroup title="Events">
+                    <TableRow label="Status" subLabel={eventStats.error ? `Problem: ${eventStats.error}` : `${events.length} kept · ${eventStats.logged} this session`} icon={icon("CircleInformationIcon-primary")} />
+                    <TableRow
+                        label="Keep at most"
+                        subLabel="Tap to change. The oldest go first."
+                        icon={icon("ListBulletsIcon")}
+                        trailing={<TableRow.TrailingText text={`${settings.maxEvents ?? 5000} events`} />}
+                        onPress={() => {
+                            settingsStore.maxEvents = cycle([1000, 5000, 20000], settings.maxEvents ?? 5000);
+                            announceSave();
+                        }}
+                    />
+                    <TableRow label="Clear events" variant="danger" icon={icon("TrashIcon", "danger")} onPress={() => {
+                        clearEvents();
+                        setNow(n => n + 1);
+                        showToast("Events cleared", findAssetId("TrashIcon"));
+                    }} />
+                </TableRowGroup>
+                <TableRowGroup title="Deleted pictures">
+                    {switchRow("keepPictures", "Keep pictures", "Saves pictures as they arrive, so deleted ones still show in the chat and the log.", "ImageIcon")}
+                    {settings.keepPictures && <>
+                        <TableRow
+                            label="Keep from"
+                            subLabel={`${(PICTURE_SCOPES.find(p => p.value === (settings.pictureScope ?? "viewing")) ?? PICTURE_SCOPES[0]).about}. Tap to change.`}
+                            trailing={<TableRow.TrailingText text={(PICTURE_SCOPES.find(p => p.value === (settings.pictureScope ?? "viewing")) ?? PICTURE_SCOPES[0]).label} />}
+                            onPress={() => {
+                                settingsStore.pictureScope = cycle(PICTURE_SCOPES.map(p => p.value), settings.pictureScope ?? "viewing");
+                                announceSave();
+                            }}
+                        />
+                        {switchRow("keepVideos", "Videos too", undefined, "VideoIcon")}
+                        {switchRow("keepFiles", "Other files too", undefined, "AttachmentIcon")}
+                        <TableRow label="Biggest file" subLabel="Tap to change." trailing={<TableRow.TrailingText text={`${settings.pictureMaxMB} MB`} />} onPress={() => {
+                            settingsStore.pictureMaxMB = cycle(PICTURE_SIZE_CHOICES, settings.pictureMaxMB);
+                            announceSave();
+                        }} />
+                        <TableRow label="Space to use" subLabel={`Using ${(storageUsed().bytes / 1048576).toFixed(1)} MB for ${storageUsed().files} files. Tap to change.`} trailing={<TableRow.TrailingText text={`${settings.pictureStorageMB} MB`} />} onPress={() => {
+                            settingsStore.pictureStorageMB = cycle(PICTURE_STORAGE_CHOICES, settings.pictureStorageMB);
+                            announceSave();
+                        }} />
+                        <TableRow label="Clear undeleted after" subLabel="Pictures of messages that were never deleted. Tap to change." trailing={<TableRow.TrailingText text={`${settings.pictureCacheDays} days`} />} onPress={() => {
+                            settingsStore.pictureCacheDays = cycle(PICTURE_DAYS_CHOICES, settings.pictureCacheDays);
+                            announceSave();
+                        }} />
+                        {mediaStats.error ? <TableRow label="Last problem" subLabel={mediaStats.error} icon={icon("CircleInformationIcon-primary")} /> : null}
+                        <TableRow label="Delete kept pictures" variant="danger" icon={icon("TrashIcon", "danger")} onPress={() => {
+                            clearMedia();
+                            setNow(n => n + 1);
+                            showToast("Kept pictures deleted", findAssetId("TrashIcon"));
+                        }} />
+                    </>}
                 </TableRowGroup>
                 <TableRowGroup title="Saved logs">
                     {switchRow("persist", "Remember after restart", "Saves logs on your device and shows deleted messages again when you reopen a channel.", "DownloadIcon")}
@@ -282,8 +382,8 @@ export default defineCorePlugin({
     manifest: {
         id: PLUGIN_ID,
         name: "Deltalogger",
-        version: "3.0.0",
-        description: "Keeps deleted messages and edit history, shows what each edit changed, catches ghost pings and purges, and lets you search, sort and export it all.",
+        version: "4.0.0",
+        description: "Keeps deleted messages, pictures and edit history, logs server, voice, reaction, pin, name and avatar events, and lets you browse it all in Classic or Deltarune style.",
         authors: [{ name: "Deltacord" }],
     },
     start() {
