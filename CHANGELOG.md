@@ -1,3 +1,10 @@
+# [1.62.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.61.1...v1.62.0) (2026-12-26)
+
+
+### Features
+
+* **deltalogger:** event log, kept deleted pictures, new log browser ([#40](https://github.com/Narehatechi/deltacord-bundle/issues/40)) ([1d85812](https://github.com/Narehatechi/deltacord-bundle/commit/1d858123404f6b059c980f7d580b95c6a9afbaa3))
+
 ## [1.61.1](https://github.com/Narehatechi/deltacord-bundle/compare/v1.61.0...v1.61.1) (2026-12-17)
 
 
