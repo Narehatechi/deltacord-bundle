@@ -396,10 +396,36 @@ export function encodePng(src: Pixels, scale = 1): Uint8Array {
 
 // ------------------------------------------------------------------- sheets
 
-/** The sprite sheet whose layout Deltacord knows: standing, mouth closed and mouth open. */
+/** The purple sprite sheet Deltacord knows the layout of: standing, mouth closed and mouth open. */
 const KNOWN_SHEET = { width: 520, height: 1236, frames: [{ x: 150, y: 17, w: 72, h: 102 }, { x: 224, y: 17, w: 72, h: 102 }] };
 
-/** The visitor's pictures out of what was picked: two frames of the known sheet, or one sprite. */
+/** The fan-made black sheet, the same two poses, with a 2 pixel margin for the outline. */
+const BLACK_SHEET = { width: 600, height: 685, frames: [{ x: 17, y: 23, w: 61, h: 107 }, { x: 92, y: 23, w: 61, h: 107 }] };
+
+/** Takes out the faint speckles a picture gets from being saved as a JPEG: near black is black, near white is white. */
+function clean(src: Pixels): Pixels {
+    const data = src.data.slice();
+    for (let o = 0; o < data.length; o += 4) {
+        const low = Math.min(data[o], data[o + 1], data[o + 2]), high = Math.max(data[o], data[o + 1], data[o + 2]);
+        if (high < 56) data[o] = data[o + 1] = data[o + 2] = 0;
+        else if (low > 160) data[o] = data[o + 1] = data[o + 2] = 255;
+    }
+    return { ...src, data };
+}
+
+/** A one pixel black outline, so white drawings show on light themes too. */
+function outline(src: Pixels): Pixels {
+    const { width, height } = src;
+    const data = src.data.slice();
+    const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && src.data[(y * width + x) * 4 + 3] !== 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        if (solid(x, y)) continue;
+        if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) data.set([0, 0, 0, 255], (y * width + x) * 4);
+    }
+    return { width, height, data };
+}
+
+/** The visitor's pictures out of what was picked: two frames of a known sheet, or one sprite. */
 export function visitorFrames(sheet: Pixels): Pixels[] {
     if (sheet.width === KNOWN_SHEET.width && sheet.height === KNOWN_SHEET.height) {
         return KNOWN_SHEET.frames.map(f => {
@@ -413,8 +439,11 @@ export function visitorFrames(sheet: Pixels): Pixels[] {
             return out;
         });
     }
+    if (sheet.width === BLACK_SHEET.width && sheet.height === BLACK_SHEET.height) {
+        return BLACK_SHEET.frames.map(f => outline(dropBackground(clean(crop(sheet, f)), 0)));
+    }
     if (sheet.width > 256 || sheet.height > 256) {
-        throw new Error("Pick the 520 × 1236 sheet at its original size, or one sprite cut out on its own (up to 256 × 256)");
+        throw new Error("Pick the purple sheet (520 × 1236) or the black one (600 × 685) at its original size, or one sprite cut out on its own (up to 256 × 256)");
     }
     return [dropBackground(sheet)];
 }

@@ -60,7 +60,7 @@ export default function VisitorPage() {
                     <Text variant="text-sm/medium" color="text-muted">
                         {ready
                             ? "She'll slide in now and then to say hello. Pick an answer to talk with her, tap her text to skip ahead, or tap her to send her off early."
-                            : "Import Toriel's sprites to start: the 520 × 1236 Undertale sheet with the purple background, or any one sprite cut out on its own (a PNG). They stay on your phone."}
+                            : "Import Toriel's sprites to start: the Undertale sheet with the purple background (520 × 1236), the fan-made black one (600 × 685), or any one sprite cut out on its own (a PNG). They stay on your phone."}
                     </Text>
                     <Button text={busy ? "Working…" : ready ? "Change sprites" : "Import sprites"} variant={ready ? "secondary" : "primary"} disabled={busy} onPress={pick} />
                     {ready && <Button text="Visit me now" onPress={come} />}

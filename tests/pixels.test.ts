@@ -52,6 +52,14 @@ test("dropBackground clears only what touches the edge", () => {
 test("visitorFrames knows the sheet, takes one sprite, and refuses the rest", () => {
     assert.deepEqual(visitorFrames(picture(520, 1236, () => [1, 2, 3, 255])).map(f => [f.width, f.height]), [[72, 102], [72, 102]]);
     assert.equal(visitorFrames(picture(40, 60, () => [1, 2, 3, 255])).length, 1);
-    assert.throws(() => visitorFrames(picture(600, 685, () => [1, 2, 3, 255])), /original size/);
+    // The black sheet: speckled background goes, black inside the drawing stays, and it gets an outline.
+    const [first, second] = visitorFrames(picture(600, 685, (x, y) => {
+        const fx = x - 19, fy = y - 25;
+        const ring = fx >= 0 && fx < 57 && fy >= 0 && fy < 103 && (fx < 2 || fx > 54 || fy < 2 || fy > 100);
+        return ring ? [250, 252, 255, 255] : [(x * y) % 20, 3, 5, 255];
+    }));
+    assert.deepEqual([first.width, first.height, second.width, second.height], [61, 107, 61, 107]);
+    assert.deepEqual([0, 1, 2, 30].map(x => px(first, x, 50)), [[0, 0, 0, 0], [0, 0, 0, 255], [255, 255, 255, 255], [0, 0, 0, 255]]);
+    assert.throws(() => visitorFrames(picture(600, 684, () => [1, 2, 3, 255])), /original size/);
     assert.throws(() => crop(picture(4, 4, () => [0, 0, 0, 0]), { x: 2, y: 0, w: 4, h: 4 }), /outside/);
 });
