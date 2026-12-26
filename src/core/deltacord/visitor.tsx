@@ -1,10 +1,10 @@
 /**
  * Visits: now and then, someone slides in from the side of the screen, says hello in a text box,
- * and slides back out. Made for Toriel, with a sprite sheet you import yourself: Deltacord comes
+ * waits for your answer (a few rounds of it), and slides back out. Made for Toriel, with a sprite sheet you import yourself: Deltacord comes
  * with no game art, and your copy stays on your phone.
  *
- * Drawn next to Discord's toast layer, which sits over the whole app. Only she and her text box
- * can be tapped (that sends her off early); everything around them works as usual. She doesn't come
+ * Drawn next to Discord's toast layer, which sits over the whole app. Only she (tap to
+ * send her off early) and her text box can be tapped; everything around them works as usual. She doesn't come
  * while you're typing, in a call, or away from Discord.
  */
 import { createMMKVBackend, createStorage, wrapSync } from "@core/vendetta/storage";
@@ -12,13 +12,13 @@ import { callNative } from "@lib/api/native/bridge";
 import { NativeFileModule } from "@lib/api/native/modules";
 import { onJsxCreate } from "@lib/api/react/jsx";
 import { findByStoreNameLazy } from "@metro/wrappers";
-import { Component, createElement, Fragment, isValidElement, useEffect, useRef, useState } from "react";
+import { Component, createElement, Fragment, isValidElement, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Image, Keyboard, PixelRatio, Pressable, Text, View } from "react-native";
 
 import { toBase64 } from "./bytes";
 import { appOnScreen, builtinSound, playSoundSource } from "./extras";
 import { decodePng, encodePng, fromBase64, Pixels, visitorFrames } from "./pixels";
-import { fillGreeting, nextVisit, pickGreeting } from "./visitorLines";
+import { fillGreeting, Line, LINES, nextVisit, pickGreeting } from "./visitorLines";
 
 const UserStore = findByStoreNameLazy("UserStore");
 const AuthenticationStore = findByStoreNameLazy("AuthenticationStore");
@@ -57,6 +57,8 @@ export const visitor = wrapSync(createStorage<{
     side?: VisitSide;
     size?: VisitSize;
     voice?: boolean;
+    /** Lets you answer her (off: she says one line and goes). */
+    answers?: boolean;
     /** Your own greetings, and whether to use only those. */
     lines?: string[];
     onlyMine?: boolean;
@@ -68,7 +70,7 @@ export const visitor = wrapSync(createStorage<{
 }>(createMMKVBackend("DELTACORD_VISITOR")));
 
 export const hasSprites = () => (visitor.frames?.length ?? 0) > 0;
-export const visitorStatus = { mounted: false, visits: 0, error: "" };
+export const visitorStatus = { mounted: false, visits: 0, answers: 0, error: "" };
 
 // ----------------------------------------------------------------- sprites
 
@@ -147,26 +149,26 @@ export function removeSprites() {
 
 // ------------------------------------------------------------------- visits
 
-interface Visit { id: number; line: string; side: "left" | "right"; frames: Frame[]; }
+interface Visit { id: number; line: Line; name?: string; side: "left" | "right"; frames: Frame[]; }
 
 let show: ((visit: Visit) => void) | undefined;
 let visiting = false;
 
 /** Brings her in now. False if there's nobody to show or nowhere to show her. */
-export function visitNow(line?: string): boolean {
+export function visitNow(line?: Line): boolean {
     if (!show || visiting || !hasSprites()) return false;
     if (!line) {
-        const picked = pickGreeting(visitor.lines ?? [], !!visitor.onlyMine, new Date().getHours(), visitor.lastLine);
-        visitor.lastLine = picked;
-        const me = UserStore.getCurrentUser?.();
-        line = fillGreeting(picked, me?.globalName ?? me?.username);
+        line = pickGreeting([...(visitor.lines ?? [])], !!visitor.onlyMine, new Date().getHours(), visitor.lastLine);
+        visitor.lastLine = line.say;
     }
+    const me = UserStore.getCurrentUser?.();
     const side = visitor.side ?? "right";
     visiting = true;
     visitorStatus.visits++;
     show({
         id: Date.now(),
         line,
+        name: me?.globalName ?? me?.username,
         side: side === "either" ? (Math.random() < 0.5 ? "left" : "right") : side,
         frames: (visitor.frames ?? []).map(f => ({ ...f })),
     });
@@ -199,52 +201,64 @@ function check() {
     }
 }
 
+/** How long she waits for an answer before leaving you to it. */
+const PATIENCE = 25_000;
+
 function Visitor({ visit, onGone }: { visit: Visit; onGone: () => void; }) {
     const screen = Dimensions.get("window").width;
     const ratio = PixelRatio.get();
     const slide = useRef(new Animated.Value(0)).current;
     const box = useRef(new Animated.Value(0)).current;
+    const [line, setLine] = useState(visit.line);
+    const [here, setHere] = useState(false);
     const [typed, setTyped] = useState(0);
-    const [talking, setTalking] = useState(false);
     const leaving = useRef(false);
-    const chars = useRef([...visit.line]).current;
+
+    const chars = useMemo(() => [...fillGreeting(line.say, visit.name)], [line]);
+    const answers = visitor.answers === false ? [] : line.answers ?? [];
+    const done = typed >= chars.length;
+    const talking = here && !done;
 
     const leave = () => {
         if (leaving.current) return;
         leaving.current = true;
-        setTalking(false);
         Animated.sequence([
             Animated.timing(box, { toValue: 0, duration: 160, useNativeDriver: true }),
             Animated.timing(slide, { toValue: 0, duration: 650, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
         ]).start(onGone);
     };
+    const answer = (to: string) => {
+        if (leaving.current || !done) return;
+        setTyped(0);
+        setLine(LINES[to]);
+        visitorStatus.answers++;
+    };
 
+    // In she comes.
     useEffect(() => {
-        const timers: ReturnType<typeof setTimeout>[] = [];
         Animated.sequence([
             Animated.timing(slide, { toValue: 1, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
             Animated.timing(box, { toValue: 1, duration: 160, useNativeDriver: true }),
         ]).start(({ finished }: { finished: boolean; }) => {
-            if (!finished || leaving.current) return;
-            setTalking(true);
-            let n = 0;
-            const type = () => {
-                if (leaving.current) return;
-                n++;
-                setTyped(n);
-                const letter = chars[n - 1];
-                if (visitor.voice && n % 2 && /\S/.test(letter)) void playSoundSource(builtinSound("blip.wav"), 0.5, 0.9);
-                if (n < chars.length) {
-                    timers.push(setTimeout(type, /[.!?,]/.test(letter) ? 220 : 42));
-                } else {
-                    setTalking(false);
-                    timers.push(setTimeout(leave, 3500 + chars.length * 30));
-                }
-            };
-            type();
+            if (finished && !leaving.current) setHere(true);
         });
-        return () => timers.forEach(clearTimeout);
     }, []);
+
+    // One letter at a time; then she waits for an answer, or leaves you time to read and goes.
+    useEffect(() => {
+        if (!here || leaving.current) return;
+        if (done) {
+            const timer = setTimeout(leave, answers.length ? PATIENCE : 3500 + chars.length * 30);
+            return () => clearTimeout(timer);
+        }
+        const before = chars[typed - 1] ?? "";
+        const timer = setTimeout(() => {
+            if (leaving.current) return;
+            if (visitor.voice && typed % 2 === 0 && /\S/.test(chars[typed])) void playSoundSource(builtinSound("blip.wav"), 0.5, 0.9);
+            setTyped(typed + 1);
+        }, /[.!?,]/.test(before) ? 220 : 42);
+        return () => clearTimeout(timer);
+    }, [here, typed, line]);
 
     const [closed, open] = visit.frames;
     // Mouth moves every few letters while she talks.
@@ -262,20 +276,40 @@ function Visitor({ visit, onGone }: { visit: Visit; onGone: () => void; }) {
 
     return (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, overflow: "hidden", zIndex: 1000, elevation: 1000 }}>
-            <View pointerEvents="box-none" style={{ position: "absolute", left: 8, right: 8, bottom: 110, flexDirection: right ? "row-reverse" : "row", alignItems: "flex-start", gap: 8 }}>
+            <View pointerEvents="box-none" style={{ position: "absolute", left: 8, right: 8, bottom: 110, flexDirection: right ? "row-reverse" : "row", alignItems: "flex-end", gap: 8 }}>
                 <Animated.View style={{ transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [(right ? 1 : -1) * (width + 24), 0] }) }] }}>
                     <Pressable onPress={leave} accessibilityLabel="Visitor. Tap to say goodbye" style={{ width, height }}>
                         {picture(closed, !mouthOpen)}
                         {open && picture(open, mouthOpen)}
                     </Pressable>
                 </Animated.View>
-                <Animated.View style={{ flexShrink: 1, maxWidth: Math.min(300, screen - width - 32), opacity: box }}>
-                    <Pressable onPress={leave} style={{ backgroundColor: "#000000", borderWidth: 3, borderColor: "#FFFFFF", paddingHorizontal: 12, paddingVertical: 10 }}>
-                        {/* The whole line is laid out from the start, so the box doesn't grow as she talks. */}
-                        <Text accessibilityLabel={visit.line} style={{ color: "#FFFFFF", fontFamily: FONT, fontSize: 16, lineHeight: 22 }}>
+                {/* Level with her head when it's short; grows upwards when it's not, so she stays put. */}
+                <Animated.View pointerEvents="box-none" style={{ flexShrink: 1, maxWidth: Math.min(300, screen - width - 32), minHeight: height, opacity: box }}>
+                    <Pressable
+                        onPress={() => talking ? setTyped(chars.length) : !answers.length && leave()}
+                        style={{ backgroundColor: "#000000", borderWidth: 3, borderColor: "#FFFFFF", paddingHorizontal: 12, paddingVertical: 10 }}
+                    >
+                        {/* Everything is laid out from the start, so the box doesn't grow as she talks. */}
+                        <Text accessibilityLabel={chars.join("")} style={{ color: "#FFFFFF", fontFamily: FONT, fontSize: 16, lineHeight: 22 }}>
                             {`* ${chars.slice(0, typed).join("")}`}
                             <Text style={{ color: "transparent" }}>{chars.slice(typed).join("")}</Text>
                         </Text>
+                        {answers.length > 0 && <View style={{ marginTop: 6, opacity: done ? 1 : 0 }}>
+                            {answers.map(({ text, to }) => (
+                                <Pressable
+                                    key={text}
+                                    disabled={!done}
+                                    onPress={() => answer(to)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={text}
+                                    style={{ minHeight: 40, justifyContent: "center" }}
+                                >
+                                    {({ pressed }: { pressed: boolean; }) => <Text style={{ color: pressed ? "#FFFFFF" : "#FFFF00", fontFamily: FONT, fontSize: 16, lineHeight: 22 }}>
+                                        {`> ${text}`}
+                                    </Text>}
+                                </Pressable>
+                            ))}
+                        </View>}
                     </Pressable>
                 </Animated.View>
             </View>
@@ -346,7 +380,7 @@ export async function visitorSelfTest() {
     };
     const kept = visitor.frames;
     visitor.frames = await enlarge([figure(false), figure(true)]);
-    const shown = visitNow("Hello! This is a test visit, to see that the text box fits next to me and that every pixel is the same size..");
+    const shown = visitNow({ say: "Hello! This is a test visit. Is every pixel the same size?", answers: [{ text: "Test answer", to: "pie" }, { text: "Second answer", to: "nopie" }] });
     const result = { shown, ...visitorStatus, frames: visitor.frames.map(f => ({ ...f })), ratio: PixelRatio.get() };
     visitor.frames = kept ?? [];
     return result;

@@ -59,7 +59,7 @@ export default function VisitorPage() {
                     </View>}
                     <Text variant="text-sm/medium" color="text-muted">
                         {ready
-                            ? "She'll slide in now and then to say hello. Tap her to send her off early."
+                            ? "She'll slide in now and then to say hello. Pick an answer to talk with her, tap her text to skip ahead, or tap her to send her off early."
                             : "Import Toriel's sprites to start: the 520 × 1236 Undertale sheet with the purple background, or any one sprite cut out on its own (a PNG). They stay on your phone."}
                     </Text>
                     <Button text={busy ? "Working…" : ready ? "Change sprites" : "Import sprites"} variant={ready ? "secondary" : "primary"} disabled={busy} onPress={pick} />
@@ -74,6 +74,16 @@ export default function VisitorPage() {
                         value={visitor.enabled !== false}
                         onValueChange={(v: boolean) => {
                             visitor.enabled = v;
+                            announceSave();
+                        }}
+                    />
+                    <TableSwitchRow
+                        label="Let me answer"
+                        subLabel="She waits for you to pick an answer, and says something back. Off: she says one line and goes."
+                        icon={icon("ChatIcon")}
+                        value={visitor.answers !== false}
+                        onValueChange={(v: boolean) => {
+                            visitor.answers = v;
                             announceSave();
                         }}
                     />
