@@ -463,6 +463,9 @@ export function removeLog(id: string) {
     logs.delete(id);
     bumpIndex();
     scheduleSave();
+    try {
+        require("./media").forgetMedia(id);
+    } catch { }
 
     bypassed.add(id);
     changed.add(id);
@@ -492,4 +495,7 @@ export function clearAllLogs() {
     logs.clear();
     bumpIndex();
     scheduleSave();
+    try {
+        require("./media").forgetDeletedMedia();
+    } catch { }
 }
