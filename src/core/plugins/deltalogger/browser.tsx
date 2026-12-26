@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Linking, Pressable, ScrollView, View } from "react-native";
 
 import { ago, dayOf, describeChange, lifetime, topOf } from "./diff";
+import { currentLook } from "./look";
 import { removeLog } from "./logger";
 import { deletedHex, getSettings, Log, logs, setIgnored } from "./store";
 
@@ -174,6 +175,8 @@ function historyText(entry: Entry): string {
 }
 
 /** The details of one logged message, with everything you can do to it. */
+export { jumpTo, placeOf, snowflakeTime };
+
 export function openEntry(entry: Entry, refresh: () => void = () => { }) {
     const { id, log } = entry;
     const authorId = log.raw?.author?.id ?? log.author?.id;
@@ -239,7 +242,7 @@ const matches = (filter: Filter, log: Log) => filter === "all"
             : filter === "files" ? Array.isArray(log.raw?.attachments) && log.raw.attachments.length > 0
                 : !log.deleted && log.edits.length > 0);
 
-export default function LogBrowser() {
+export default function LogBrowser({ person }: { person?: string; } = {}) {
     const [query, setQuery] = useState("");
     const [filter, setFilter] = useState<Filter>("deleted");
     const [grouping, setGrouping] = useState<Grouping>("place");
@@ -248,11 +251,14 @@ export default function LogBrowser() {
     const refresh = () => setVersion(v => v + 1);
     const deletedColor = deletedHex(getSettings().deletedColor);
     const muted = useMemo(mutedColor, []);
+    const look = currentLook();
+    const cap = (t: string) => (look.upper ? t.toUpperCase() : t);
 
     const { rows, shown } = useMemo(() => {
         const q = query.trim().toLowerCase();
         const entries = [...logs.entries()]
             .filter(([, log]) => matches(filter, log))
+            .filter(([, log]) => !person || (log.raw?.author?.id ?? log.author?.id) === person)
             .map(([id, log]) => toEntry(id, log))
             .filter(e => !q || e.search.includes(q))
             .sort((a, b) => (oldestFirst ? a.when - b.when : b.when - a.when));
@@ -270,7 +276,7 @@ export default function LogBrowser() {
             for (const e of list) out.push({ kind: "entry", key: e.id, entry: e });
         }
         return { rows: out, shown: entries };
-    }, [query, filter, grouping, oldestFirst, version]);
+    }, [query, filter, grouping, oldestFirst, version, person]);
 
     const filterButton = (value: Filter, label: string) => (
         <Button
@@ -302,7 +308,7 @@ export default function LogBrowser() {
     );
 
     return (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: look.page }}>
             <Stack style={{ paddingHorizontal: 12, paddingTop: 12 }} spacing={10}>
                 <Search placeholder="Search messages, people, channels, files" onChangeText={setQuery} isRound />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -329,22 +335,20 @@ export default function LogBrowser() {
                     </Text>
                 }
                 renderItem={({ item }) => item.kind === "header"
-                    ? <Text variant="text-sm/bold" color="text-muted" style={{ marginTop: 16, marginBottom: 6 }}>{item.title}</Text>
+                    ? <Text variant="text-sm/bold" color="text-muted" style={{ marginTop: 16, marginBottom: 6, ...(look.heading ? { color: look.heading } : null) }}>{cap(item.title)}</Text>
                     : <Pressable
                         onPress={() => openEntry(item.entry, refresh)}
                         style={{
                             paddingVertical: 10,
                             paddingHorizontal: 12,
                             marginBottom: 6,
-                            borderRadius: 4,
-                            borderWidth: 1,
-                            borderColor: "rgba(255,255,255,0.18)",
+                            ...look.card,
                             borderLeftWidth: 3,
                             borderLeftColor: item.entry.log.deleted ? deletedColor : muted,
                         }}
                     >
                         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-                            <Text variant="text-sm/semibold" style={{ flexShrink: 1 }} numberOfLines={1}>
+                            <Text variant="text-sm/semibold" style={{ flexShrink: 1, ...(look.text ? { color: look.text } : null) }} numberOfLines={1}>
                                 {grouping === "person" ? item.entry.place : item.entry.author}
                             </Text>
                             <Text variant="text-xs/medium" color="text-muted">{`${kindOf(item.entry.log)} · ${ago(item.entry.when)}`}</Text>
@@ -352,9 +356,9 @@ export default function LogBrowser() {
                         <Text
                             variant="text-md/normal"
                             numberOfLines={4}
-                            style={{ marginTop: 2, ...(item.entry.log.deleted ? { color: deletedColor } : null) }}
+                            style={{ marginTop: 2, ...(look.text ? { color: look.text } : null), ...(item.entry.log.deleted ? { color: deletedColor } : null) }}
                         >
-                            {item.entry.body || (item.entry.files.length ? "" : "(no text)")}
+                            {look.bullet}{item.entry.body || (item.entry.files.length ? "" : "(no text)")}
                         </Text>
                         {(item.entry.log.edits.length > 0 || item.entry.files.length > 0) && (
                             <Text variant="text-xs/medium" color="text-muted" style={{ marginTop: 4 }}>

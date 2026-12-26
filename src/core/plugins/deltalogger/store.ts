@@ -58,6 +58,27 @@ export interface Settings {
     ghostEveryone: boolean;
     /** Add Deltalogger rows to the menu you get by long-pressing a logged message. */
     menu: boolean;
+    /** Which kinds of events are logged (see events.ts; unset means its default). */
+    eventKinds?: Partial<Record<import("./events").EventKind, boolean>>;
+    /** Which kinds of events also show a toast when they happen. */
+    eventToasts?: Partial<Record<import("./events").EventKind, boolean>>;
+    /** Voice events: calls you're in, or every voice channel. */
+    voiceScope?: import("./events").VoiceScope;
+    /** At most this many events are kept. */
+    maxEvents: number;
+    /** Keep pictures as they arrive, so deleted ones still show. */
+    keepPictures: boolean;
+    pictureScope?: import("./media").PictureScope;
+    keepVideos: boolean;
+    keepFiles: boolean;
+    /** Biggest file kept, in MB. */
+    pictureMaxMB: number;
+    /** All kept pictures together, in MB. */
+    pictureStorageMB: number;
+    /** Pictures of messages that weren't deleted are cleared after this many days. */
+    pictureCacheDays: number;
+    /** How Deltalogger's pages look. */
+    browserStyle?: import("./look").BrowserStyle;
 }
 
 /** Colours a deleted message can be shown in. */
@@ -95,6 +116,13 @@ export const DEFAULT_SETTINGS: Settings = {
     purgeAlerts: true,
     ghostEveryone: false,
     menu: true,
+    maxEvents: 5000,
+    keepPictures: true,
+    keepVideos: false,
+    keepFiles: false,
+    pictureMaxMB: 8,
+    pictureStorageMB: 300,
+    pictureCacheDays: 3,
 };
 
 export const settingsStore = wrapSync(createStorage<Partial<Settings>>(createMMKVBackend("DELTACORD_MESSAGE_LOGGER")));
