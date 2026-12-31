@@ -24,6 +24,8 @@ export async function initDeltacordEarly() {
         if (!settings.safeMode?.enabled) require("./hideThings").startHideThings();
         // Safety nets around parts of Discord that can break by themselves (its pop-ups).
         require("./safeSurfaces").startSafeSurfaces();
+        // Visits from the side of the screen (Extras > Visits).
+        if (!settings.safeMode?.enabled) require("./visitor").startVisitorLayer();
         // The Jukebox button in voice call controls.
         if (!settings.safeMode?.enabled) require("./jukeboxButton").startJukeboxButton();
     } catch (e) {
@@ -143,6 +145,24 @@ export function initDeltacordLate() {
     require("./susieAd").maybeShowSusieAd();
     // A friends list saved once a day, for if you ever lose this account.
     setTimeout(() => void require("./friendsBackup").autoSaveFriends(), 45_000);
+
+    // The same kind of check for visits (visitor-selftest).
+    setTimeout(async () => {
+        try {
+            const fs = require("@lib/api/native/fs");
+            if (!(await fs.fileExists("visitor-selftest"))) return;
+            await fs.removeFile("visitor-selftest");
+            let result: unknown;
+            try {
+                result = await require("./visitor").visitorSelfTest();
+            } catch (e) {
+                result = { error: String((e as Error)?.message ?? e) };
+            }
+            await fs.writeFile("visitor-selftest-result.json", JSON.stringify(result, null, 1));
+        } catch (e) {
+            console.error("[Deltacord] Visit self-test failed", e);
+        }
+    }, 15_000);
 
     // A jukebox check, asked for by leaving a file named jukebox-selftest (used by Deltacord's
     // own emulator test). The answer goes in jukebox-selftest-result.json.

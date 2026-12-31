@@ -14,6 +14,7 @@ import { announceSave, customSound, ExtrasSettings, extrasSettings, getExtras, i
 import HideThingsPage from "./HideThingsPage";
 import { showSusieAd } from "./susieAd";
 import { promptReload, syncThemeFont } from "./themeFont";
+import VisitorPage from "./VisitorPage";
 
 const icon = (name: string) => {
     const id = findAssetId(name);
@@ -49,6 +50,16 @@ export default function ExtrasPage() {
                                 if (await syncThemeFont(getCurrentTheme()?.id, { quiet: true })) promptReload();
                             } catch { }
                         }}
+                    />
+                </TableRowGroup>
+
+                <TableRowGroup title="Visits">
+                    <TableRow
+                        arrow
+                        label="Toriel's visits"
+                        subLabel="Now and then she slides in from the side to say hello. You import her sprites."
+                        icon={icon("HeartIcon") ?? icon("StarIcon")}
+                        onPress={() => navigation.push("BUNNY_CUSTOM_PAGE", { title: "Visits", render: () => <VisitorPage /> })}
                     />
                 </TableRowGroup>
 
