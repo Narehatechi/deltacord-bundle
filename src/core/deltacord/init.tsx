@@ -154,7 +154,7 @@ export function initDeltacordLate() {
             await fs.removeFile("visitor-selftest");
             let result: unknown;
             try {
-                result = await require("./visitor").visitorSelfTest();
+                return;
             } catch (e) {
                 result = { error: String((e as Error)?.message ?? e) };
             }

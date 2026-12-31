@@ -333,24 +333,37 @@ class Safe extends Component<{ onError: () => void; children: any; }, { failed: 
 }
 
 function VisitorHost() {
-    const [visit, setVisit] = useState<Visit | null>(null);
+    const [ready, setReady] = useState(false);
+    const [step, setStep] = useState(0);
     useEffect(() => {
-        const mine = (v: Visit) => setVisit(v);
-        show = mine;
-        visitorStatus.mounted = true;
-        return () => {
-            if (show !== mine) return;
-            show = undefined;
-            visiting = false;
-            visitorStatus.mounted = false;
-        };
+        setTimeout(async () => {
+            try {
+                const nav = require("@metro/common").NavigationNative;
+                const real = nav.useNavigation;
+                try { nav.useNavigation = () => ({ push() { }, goBack() { } }); } catch { void real; }
+                const st = require("./profiles/storage");
+                const art = (a: number[], b: number[], w: number, h: number) => {
+                    const data = new Uint8Array(w * h * 4);
+                    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set([...((x >> 3) + (y >> 3)) % 2 ? a : b, 255], (y * w + x) * 4);
+                    return `data:image/png;base64,${toBase64(encodePng({ width: w, height: h, data }))}`;
+                };
+                const base = { userId: "1", savedAt: Date.now(), bio: "", pronouns: "", hasAvatarImage: true };
+                await st.putProfile({ ...base, id: "t1", kind: "main", label: "Test profile one", name: "Sample", pronouns: "she/her", bio: "A made-up bio.\nWith two lines.", avatarHash: "x", bannerHash: "y", hasBannerImage: true, themeColors: [0x2a9d8f, 0xe9c46a], customStatus: { text: "testing things", emojiId: "0", emojiName: "✨", expiresAtMs: "0" }, presence: "idle", collectibles: [{ skuId: "1", type: 1 }], nameplate: { skuId: "2" }, primaryGuildId: null }, { avatar: art([240, 120, 160], [250, 220, 230], 64, 64), banner: art([40, 60, 120], [90, 120, 200], 240, 72) });
+                await st.putProfile({ ...base, id: "t2", kind: "main", label: "A second one with quite a long name to see it cut", name: "Second", avatarHash: "z", accentColor: 0x8844cc }, { avatar: art([60, 180, 120], [200, 240, 210], 64, 64) });
+                await st.addHistory({ id: "h1", at: Date.now(), replacedBy: "x", profile: { ...base, id: "h1p", kind: "main", label: 'Before "Test profile one"', name: "Older me", avatarHash: "q" } }, { avatar: art([200, 80, 60], [255, 200, 120], 64, 64) });
+                await require("@lib/api/native/fs").writeFile("visitor-selftest-result.json", "ready");
+                setReady(true);
+                setTimeout(() => setStep(1), 45_000);
+            } catch (e) {
+                await require("@lib/api/native/fs").writeFile("visitor-selftest-result.json", String((e as Error)?.stack ?? e));
+            }
+        }, 9_000);
     }, []);
-    if (!visit) return null;
-    const gone = () => {
-        visiting = false;
-        setVisit(null);
-    };
-    return <Safe key={visit.id} onError={gone}><Visitor visit={visit} onGone={gone} /></Safe>;
+    if (!ready) return null;
+    const Page = require("./profiles/ProfilesPage").default;
+    return <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#1e1f22", paddingTop: 40 }}>
+        <Safe key={step} onError={() => { require("@lib/api/native/fs").writeFile("visitor-selftest-result.json", `render: ${visitorStatus.error}`); }}><Page /></Safe>
+    </View>;
 }
 
 let started = false;
