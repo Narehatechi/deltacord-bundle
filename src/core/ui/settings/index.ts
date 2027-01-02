@@ -1,5 +1,6 @@
 import PyoncordIcon from "@assets/icons/deltacord.png";
 import { Strings } from "@core/i18n";
+import DeltacordIcon from "@core/ui/components/DeltacordIcon";
 import { useProxy } from "@core/vendetta/storage";
 import { findAssetId } from "@lib/api/assets";
 import { isFontSupported, isThemeSupported } from "@lib/api/native/loader";
@@ -18,6 +19,7 @@ export default function initSettings() {
                 key: "BUNNY",
                 title: () => Strings.BUNNY,
                 icon: { uri: PyoncordIcon },
+                IconComponent: DeltacordIcon,
                 render: () => import("@core/ui/settings/pages/General"),
                 useTrailing: () => `(${version})`
             },
