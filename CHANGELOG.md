@@ -1,3 +1,10 @@
+# [1.65.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.64.0...v1.65.0) (2027-01-02)
+
+
+### Features
+
+* Deltacord's new logo ([#43](https://github.com/Narehatechi/deltacord-bundle/issues/43)) ([91232ca](https://github.com/Narehatechi/deltacord-bundle/commit/91232ca2c458a94cae0a9cb9043a925800dd4010))
+
 # [1.64.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.63.0...v1.64.0) (2027-01-02)
 
 
