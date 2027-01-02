@@ -1,3 +1,10 @@
+# [1.63.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.62.0...v1.63.0) (2027-01-02)
+
+
+### Features
+
+* profiles save everything, load in parts, and can be undone ([#42](https://github.com/Narehatechi/deltacord-bundle/issues/42)) ([908272a](https://github.com/Narehatechi/deltacord-bundle/commit/908272a00be2a6885ff24cdbce5338f9d2820c01))
+
 # [1.62.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.61.1...v1.62.0) (2026-12-26)
 
 
