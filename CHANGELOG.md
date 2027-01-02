@@ -1,3 +1,10 @@
+# [1.64.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.63.0...v1.64.0) (2027-01-02)
+
+
+### Features
+
+* Toriel's visits ([#41](https://github.com/Narehatechi/deltacord-bundle/issues/41)) ([b0a39ab](https://github.com/Narehatechi/deltacord-bundle/commit/b0a39ab4b99bf6479d66d0ed8932294d7296ef1f))
+
 # [1.63.0](https://github.com/Narehatechi/deltacord-bundle/compare/v1.62.0...v1.63.0) (2027-01-02)
 
 
