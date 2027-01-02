@@ -199,6 +199,23 @@ export async function loadMedia() {
     schedule();
 }
 
+/** A message was forgotten: its saved pictures go too. */
+export function forgetMedia(messageId: string) {
+    let gone = false;
+    for (const [id, k] of kept) {
+        if (k.messageId !== messageId) continue;
+        kept.delete(id);
+        removeFile(`${DIR}/${k.file}`).catch(() => { });
+        gone = true;
+    }
+    if (gone) schedule();
+}
+
+/** Every log was cleared: the pictures of deleted messages go too. */
+export function forgetDeletedMedia() {
+    for (const k of [...kept.values()]) if (k.deleted) forgetMedia(k.messageId);
+}
+
 /** Deletes every kept picture. */
 export async function clearMedia() {
     for (const k of kept.values()) removeFile(`${DIR}/${k.file}`).catch(() => { });
