@@ -2,6 +2,8 @@ import { Author } from "@lib/addons/types";
 import { ImageSourcePropType } from "react-native";
 
 interface Badge {
+    /** Draw it as it is, instead of in the theme's colour. */
+    ownColors?: boolean;
     source: ImageSourcePropType;
     color?: string;
     onPress?: () => void;

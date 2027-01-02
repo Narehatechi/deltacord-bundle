@@ -1,4 +1,5 @@
 import { CardWrapper } from "@core/ui/components/AddonCard";
+import { logoSize } from "@core/ui/components/DeltacordIcon";
 import { UnifiedPluginModel } from "@core/ui/settings/pages/Plugins/models";
 import { usePluginCardStyles } from "@core/ui/settings/pages/Plugins/usePluginCardStyles";
 import { findAssetId } from "@lib/api/assets";
@@ -72,7 +73,7 @@ function Authors() {
                 {badges.map((b, i) => <Image
                     key={i}
                     source={b.source}
-                    style={styles.badgeIcon}
+                    style={b.ownColors ? { width: logoSize(14), height: logoSize(14) } : styles.badgeIcon}
                 />)}
             </View>}
         </View>

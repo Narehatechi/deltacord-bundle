@@ -15,7 +15,7 @@ export default function unifyBunnyPlugin(manifest: BunnyPluginManifest): Unified
 
         getBadges() {
             return [
-                { source: { uri: PyoncordIcon } },
+                { source: { uri: PyoncordIcon }, ownColors: true },
                 // { source: findAssetId("CheckmarkLargeBoldIcon")! }
             ];
         },

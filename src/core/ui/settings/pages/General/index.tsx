@@ -1,6 +1,4 @@
 import { isSafeMode, toggleSafeMode } from "@core/debug/safeMode";
-import { Strings } from "@core/i18n";
-import { PyoncordIcon } from "@core/ui/settings";
 import AccountsPage from "@core/deltacord/AccountsPage";
 import AnimationsPage from "@core/deltacord/AnimationsPage";
 import BackupPage from "@core/deltacord/BackupPage";
@@ -10,8 +8,10 @@ import FlairPage from "@core/deltacord/FlairPage";
 import FriendsBackupPage from "@core/deltacord/FriendsBackupPage";
 import JukeboxPage from "@core/deltacord/JukeboxPage";
 import ProfilesPage from "@core/deltacord/profiles/ProfilesPage";
+import { Strings } from "@core/i18n";
 import LogBrowser from "@core/plugins/deltalogger/browser";
 import { TweaksSettings } from "@core/plugins/tweaks";
+import DeltacordIcon from "@core/ui/components/DeltacordIcon";
 import About from "@core/ui/settings/pages/General/About";
 import { useProxy } from "@core/vendetta/storage";
 import { findAssetId } from "@lib/api/assets";
@@ -36,7 +36,7 @@ export default function General() {
                 <TableRowGroup title={Strings.INFO}>
                     <TableRow
                         label={Strings.BUNNY}
-                        icon={<TableRow.Icon source={{ uri: PyoncordIcon }} />}
+                        icon={<DeltacordIcon />}
                         trailing={<TableRow.TrailingText text={debugInfo.bunny.version} />}
                     />
                     <TableRow
